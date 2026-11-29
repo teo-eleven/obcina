@@ -85,4 +85,19 @@ describe('FilterableProductGrid', () => {
     const panel = document.getElementById(toggle.getAttribute('aria-controls') ?? '')
     expect(panel).toContainElement(screen.getByRole('checkbox', { name: 'Doar ce e în stoc' }))
   })
+
+  it('orders the shown products as chosen, and keeps the order when filters are cleared', async () => {
+    const { user } = renderGrid(SEED_PRODUCTS, { showsText: true })
+    const sort = screen.getByRole('combobox', { name: 'Ordonează' })
+
+    await user.selectOptions(sort, 'Preț: de la mic la mare')
+    const prices = () =>
+      shownNames().map((name) => SEED_PRODUCTS.find((p) => p.name === name)?.priceBani ?? 0)
+    expect(prices()).toEqual(prices().toSorted((a, b) => a - b))
+
+    await user.click(screen.getByRole('checkbox', { name: 'Doar ce e în stoc' }))
+    await user.click(screen.getByRole('button', { name: 'Șterge filtrele' }))
+    expect(sort).toHaveValue('pret-crescator')
+    expect(prices()).toEqual(prices().toSorted((a, b) => a - b))
+  })
 })

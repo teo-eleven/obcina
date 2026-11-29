@@ -1,7 +1,21 @@
-import { FILTER_TEXT, NO_FILTERS, PRIMARY_BUTTON } from '../constants'
+import {
+  DEFAULT_SORT,
+  FILTER_TEXT,
+  NO_FILTERS,
+  PRIMARY_BUTTON,
+  SORT_IDS,
+  toSortId,
+  type SortId,
+} from '../constants'
 import { useId, useRef, useState } from 'react'
 import type { Product, ProductFilters } from '../types'
-import { activeFilterCount, applyFilters, availablePriceBands, productCount } from '../utils'
+import {
+  activeFilterCount,
+  applyFilters,
+  availablePriceBands,
+  productCount,
+  sortProducts,
+} from '../utils'
 import { ProductFilterFields } from './ProductFilterFields'
 import { ProductGrid } from './ProductGrid'
 
@@ -24,6 +38,7 @@ export function FilterableProductGrid({
 }: FilterableProductGridProps) {
   const [filters, setFilters] = useState<ProductFilters>(NO_FILTERS)
   const [isOpen, setIsOpen] = useState(false)
+  const [sortId, setSortId] = useState<SortId>(DEFAULT_SORT)
   const panelId = useId()
   // Clearing removes the button that was clicked; focus lands on the list's top instead of <body>.
   const top = useRef<HTMLDivElement>(null)
@@ -31,7 +46,7 @@ export function FilterableProductGrid({
     setFilters(NO_FILTERS)
     top.current?.focus()
   }
-  const shown = applyFilters(products, filters)
+  const shown = sortProducts(applyFilters(products, filters), sortId)
   const count = activeFilterCount(filters)
   const categories = showsCategories
     ? [...new Set(products.map((product) => product.category))]
@@ -56,6 +71,20 @@ export function FilterableProductGrid({
         <output aria-live="polite" aria-atomic="true" className="text-lemn-600 text-sm">
           {productCount(shown.length)}
         </output>
+        <label className="flex items-center gap-2 text-sm">
+          {FILTER_TEXT.sort}
+          <select
+            value={sortId}
+            onChange={(event) => setSortId(toSortId(event.target.value))}
+            className="border-lemn-600 bg-crema-50 focus:border-brad-700 min-h-11 rounded-full border px-3"
+          >
+            {SORT_IDS.map((id) => (
+              <option key={id} value={id}>
+                {FILTER_TEXT.sortOption[id]}
+              </option>
+            ))}
+          </select>
+        </label>
         {count > 0 && shown.length > 0 && (
           <button
             type="button"

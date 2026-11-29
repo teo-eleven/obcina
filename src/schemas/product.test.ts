@@ -9,6 +9,7 @@ const validProduct = {
   name: 'Dulceață de afine',
   description: 'Afine culese de mână din pădurile Obcinelor, fierte încet cu puțin zahăr.',
   priceBani: 2499,
+  createdAt: '2026-10-01',
   image: { src: '/images/products/dulceata-de-afine.webp', alt: 'Borcan de dulceață de afine' },
   category: 'dulceturi',
   weightGrams: 350,
@@ -22,6 +23,7 @@ const validBasket = {
   name: 'Coș de sărbătoare',
   description: 'Câte puțin din toate, gata de dăruit: dulceață, miere și ceai de munte.',
   priceBani: 15999,
+  createdAt: '2026-10-01',
   image: { src: '/images/products/cos-de-sarbatoare.webp', alt: 'Coș cu bunătăți de munte' },
   category: 'cosuri-cadou',
   components: [
@@ -249,9 +251,9 @@ describe('unknown keys', () => {
     ['single product', validProduct],
     ['gift basket', validBasket],
   ])('strips unknown keys from a %s', (_label, fixture) => {
-    const result = productSchema.parse({ ...fixture, createdAt: 1700000000, isAdmin: true })
+    const result = productSchema.parse({ ...fixture, updatedAt: 1700000000, isAdmin: true })
 
-    expect(result).not.toHaveProperty('createdAt')
+    expect(result).not.toHaveProperty('updatedAt')
     expect(result).not.toHaveProperty('isAdmin')
     expect(result).toEqual(fixture)
   })
@@ -263,5 +265,29 @@ describe('types', () => {
     expectTypeOf<SingleProduct['priceBani']>().toBeNumber()
     expectTypeOf<GiftBasket['category']>().toEqualTypeOf<'cosuri-cadou'>()
     expectTypeOf<SingleProduct['category']>().toEqualTypeOf<Exclude<CategorySlug, 'cosuri-cadou'>>()
+  })
+
+  describe('createdAt', () => {
+    it('accepts a real calendar day', () => {
+      expect(productSchema.safeParse({ ...validProduct, createdAt: '2026-02-28' }).success).toBe(
+        true,
+      )
+      // A leap day, in a leap year.
+      expect(productSchema.safeParse({ ...validProduct, createdAt: '2028-02-29' }).success).toBe(
+        true,
+      )
+    })
+
+    it.each(['2026-02-30', '2026-02-29', '2026-13-01', '01.10.2026', '2026-10-01T10:00:00Z', ''])(
+      'rejects %j',
+      (createdAt) => {
+        expect(productSchema.safeParse({ ...validProduct, createdAt }).success).toBe(false)
+      },
+    )
+
+    it('is required, so a re-seed never leaves a product without a place in "Noutăți"', () => {
+      const { createdAt: _createdAt, ...withoutDate } = validProduct
+      expect(productSchema.safeParse(withoutDate).success).toBe(false)
+    })
   })
 })

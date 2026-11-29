@@ -14,6 +14,7 @@ export const SEED_PRODUCTS: readonly Product[] = [
     description:
       'Afinele le culege familia Hrițcu în iulie, pe versanții Obcinei Mari, și le fierbe în aceeași zi, la foc mic, cu puțin zahăr. Boabele rămân întregi. Pune o linguriță pe clătite sau în iaurt.',
     priceBani: 3200,
+    createdAt: '2026-09-01',
     image: {
       src: '/images/products/dulceata-de-afine.webp',
       alt: 'Borcan de dulceață de afine cu etichetă de hârtie',
@@ -30,6 +31,7 @@ export const SEED_PRODUCTS: readonly Product[] = [
     description:
       'Zmeură din grădinile de la Vama, zdrobită și fiartă până se leagă, fără pectină adăugată. Are semințe, cum trebuie să aibă. Merge pe pâine prăjită cu unt sau între foile de prăjitură.',
     priceBani: 2900,
+    createdAt: '2026-09-18',
     image: {
       src: '/images/products/gem-de-zmeura.webp',
       alt: 'Borcan de gem de zmeură lângă o felie de pâine',
@@ -46,6 +48,7 @@ export const SEED_PRODUCTS: readonly Product[] = [
     description:
       'Cătina crește pe malurile râului, la Fundu Moldovei, și se culege greu, printre spini. Doamna Ilinca o fierbe cu miere în loc de zahăr. Gustul e acrișor și intens; încearc-o lângă o brânză tare.',
     priceBani: 3400,
+    createdAt: '2026-10-05',
     image: {
       src: '/images/products/dulceata-de-catina.webp',
       alt: 'Borcan mic de dulceață portocalie de cătină',
@@ -62,6 +65,7 @@ export const SEED_PRODUCTS: readonly Product[] = [
     description:
       'Prune brumării din livada de la Ciocănești, fierte în ceaun aproape o zi întreagă, fără zahăr. Prunele se îndulcesc singure cât fierb. Îl întinzi pe pâine sau îl pui în plăcinte.',
     priceBani: 2700,
+    createdAt: '2026-10-22',
     image: {
       src: '/images/products/magiun-de-prune.webp',
       alt: 'Borcan de magiun de prune închis la culoare',
@@ -80,6 +84,7 @@ export const SEED_PRODUCTS: readonly Product[] = [
     description:
       'Stupina familiei Hrițcu stă la marginea unei păduri de tei de pe Obcina Mare. Mierea se scoate în iulie, se strecoară și se pune în borcane fără încălzire. Se cristalizează după câteva luni; e semn bun. Dacă vrei s-o ai lichidă, ține borcanul câteva minute în apă caldă.',
     priceBani: 4200,
+    createdAt: '2026-11-08',
     image: {
       src: '/images/products/miere-de-tei.webp',
       alt: 'Borcan de miere de tei aurie cu o lingură de lemn',
@@ -96,6 +101,7 @@ export const SEED_PRODUCTS: readonly Product[] = [
     description:
       'Albinele domnului Toader urcă vara pe pajiștile de la Rarău, printre cimbrișor, trifoi și zmeur. Fiecare an are alt gust, după ce a înflorit mai mult. Pune o lingură în ceaiul de seară.',
     priceBani: 3900,
+    createdAt: '2026-09-11',
     image: {
       src: '/images/products/miere-poliflora-de-munte.webp',
       alt: 'Borcan de miere polifloră cu flori de câmp uscate',
@@ -112,6 +118,7 @@ export const SEED_PRODUCTS: readonly Product[] = [
     description:
       'Mierea de mană nu vine din flori, ci din picăturile dulci lăsate pe acele de brad de insectele care se hrănesc cu seva lui, în verile calde. E aproape neagră, mai puțin dulce decât mierea de flori și cu gust de rășină. Iese rar și puțină, de aceea o găsești doar în loturi mici.',
     priceBani: 5800,
+    createdAt: '2026-09-28',
     image: {
       src: '/images/products/miere-de-mana-de-brad.webp',
       alt: 'Borcan de miere de mană închisă la culoare lângă o crenguță de brad',
@@ -130,6 +137,7 @@ export const SEED_PRODUCTS: readonly Product[] = [
     description:
       'Ardei copți pe plită, vinete și ceapă, plus hribi și gălbiori culeși toamna din pădurile de la Moldovița. Se fierbe încet, cu ulei de floarea-soarelui. Pe o felie de pâine caldă e o cină întreagă.',
     priceBani: 2400,
+    createdAt: '2026-10-15',
     image: {
       src: '/images/products/zacusca-cu-ciuperci.webp',
       alt: 'Borcan de zacuscă cu bucăți de ciuperci',
@@ -156,6 +164,7 @@ export const SEED_PRODUCTS: readonly Product[] = [
     description:
       'Rețeta de toamnă a doamnei Ilinca: vinete coapte pe jar, ardei copți și ceapă călită, fierte împreună până se leagă. Fără conservanți, cu sare și multă răbdare. Bună rece, pe pâine sau lângă cartofi copți.',
     priceBani: 2200,
+    createdAt: '2026-11-01',
     image: {
       src: '/images/products/zacusca-de-vinete.webp',
       alt: 'Borcan de zacuscă de vinete cu capac în carouri',
@@ -180,6 +189,7 @@ export const SEED_PRODUCTS: readonly Product[] = [
     description:
       'Ghebele cresc în tufe pe cioturile de fag din pădurile de lângă Putna. Se fierb bine și se pun în saramură cu usturoi și mărar, ca pentru iarnă. Le scurgi, le stropești cu ulei și le mănânci cu mămăliguță.',
     priceBani: 3400,
+    createdAt: '2026-09-04',
     image: {
       src: '/images/products/ghebe-in-saramura.webp',
       alt: 'Borcan cu ghebe întregi în saramură și crenguțe de mărar',
@@ -206,6 +216,7 @@ export const SEED_PRODUCTS: readonly Product[] = [
     description:
       'De la stâna lui baciu Vasile, de pe Obcina Feredeului: caș de oaie frământat cu sare și maturat câteva săptămâni. E sărată și cremoasă. Las-o la temperatura camerei o jumătate de oră înainte s-o servești.',
     priceBani: 4900,
+    createdAt: '2026-09-21',
     image: {
       src: '/images/products/branza-de-burduf.webp',
       alt: 'Bucată de brânză de burduf albă pe un fund de lemn',
@@ -222,6 +233,7 @@ export const SEED_PRODUCTS: readonly Product[] = [
     description:
       'Cașcaval de vacă de la Breaza, opărit și afumat la rece cu lemn de fag, două zile. Coaja e aurie, miezul elastic. Îl tai felii subțiri pentru gustare sau îl topești peste mămăligă.',
     priceBani: 4600,
+    createdAt: '2026-10-08',
     image: {
       src: '/images/products/cascaval-afumat.webp',
       alt: 'Roată de cașcaval afumat cu coajă aurie, tăiată în două',
@@ -238,6 +250,7 @@ export const SEED_PRODUCTS: readonly Product[] = [
     description:
       'Brânza de oaie se presează în cilindri de coajă de brad și se maturează acolo, așa că prinde aroma de rășină. Baciu Vasile face doar câteva bucăți pe vară; când se termină, așteaptă vara viitoare cu noi.',
     priceBani: 5200,
+    createdAt: '2026-10-25',
     image: {
       src: '/images/products/branza-in-coaja-de-brad.webp',
       alt: 'Brânză de oaie într-un cilindru de coajă de brad',
@@ -256,6 +269,7 @@ export const SEED_PRODUCTS: readonly Product[] = [
     description:
       'Sunătoarea se culege pe la Sânziene, când e în plină floare, pe pajiștile de lângă Câmpulung Moldovenesc, și se usucă la umbră, în pod. Pune o linguriță într-o cană cu apă fierbinte și las-o zece minute.',
     priceBani: 1600,
+    createdAt: '2026-11-11',
     image: {
       src: '/images/products/ceai-de-sunatoare.webp',
       alt: 'Pungă de hârtie cu flori galbene de sunătoare uscate',
@@ -272,6 +286,7 @@ export const SEED_PRODUCTS: readonly Product[] = [
     description:
       'Cimbrișorul sălbatic crește pe stâncile însorite de la Rarău și miroase a pajiște încălzită de soare. Toarnă apă fierbinte peste o linguriță, lasă-l cinci minute și îndulcește-l cu miere, în serile reci și umede.',
     priceBani: 1500,
+    createdAt: '2026-09-14',
     image: {
       src: '/images/products/ceai-de-cimbrisor.webp',
       alt: 'Pungă de hârtie cu tulpini de cimbrișor uscat',
@@ -288,6 +303,7 @@ export const SEED_PRODUCTS: readonly Product[] = [
     description:
       'Flori de tei, mentă și mușețel, amestecate de doamna Ilinca după rețeta ei de seară. E blând și ușor dulce, fără să mai pui nimic. Lasă-l la infuzat cinci minute, cu capac.',
     priceBani: 1900,
+    createdAt: '2026-10-01',
     image: {
       src: '/images/products/ceai-seara-pe-obcina.webp',
       alt: 'Pungă de hârtie cu amestec de flori de tei, mentă și mușețel',
@@ -306,6 +322,7 @@ export const SEED_PRODUCTS: readonly Product[] = [
     description:
       'Tot ce-ți trebuie pentru o dimineață lungă: miere de tei, brânză de burduf și gem de zmeură, în coș de nuiele cu ștergar. Adaugi doar pâinea caldă.',
     priceBani: 10900,
+    createdAt: '2026-10-18',
     image: {
       src: '/images/products/cos-mic-dejun-la-stana.webp',
       alt: 'Coș de nuiele cu miere, brânză și gem pe un ștergar',
@@ -324,6 +341,7 @@ export const SEED_PRODUCTS: readonly Product[] = [
     description:
       'Pentru serile de iarnă: zacuscă cu ciuperci de pădure, ghebe în saramură, cașcaval afumat și ceai de cimbrișor. E o cină de munte, cu tot cu ceaiul de după.',
     priceBani: 10900,
+    createdAt: '2026-11-04',
     image: {
       src: '/images/products/cos-iarna-la-rarau.webp',
       alt: 'Coș cu borcane de zacuscă și ghebe, cașcaval afumat și ceai',
@@ -343,6 +361,7 @@ export const SEED_PRODUCTS: readonly Product[] = [
     description:
       'Trei borcane pentru cine iubește gusturile intense: dulceață de afine, dulceață de cătină și miere de mană de brad. Fiecare are alt gust, de la acrișor la rășinos.',
     priceBani: 11400,
+    createdAt: '2026-09-07',
     image: {
       src: '/images/products/cos-dulce-de-munte.webp',
       alt: 'Coș cu trei borcane de dulceață și miere',
@@ -361,6 +380,7 @@ export const SEED_PRODUCTS: readonly Product[] = [
     description:
       'Câte ceva din fiecare raft: dulceață de afine, miere de tei, zacuscă cu ciuperci, brânză de burduf, cașcaval afumat și ceaiul „Seară pe obcină”. Pentru cine vrea să guste toată Bucovina deodată.',
     priceBani: 20500,
+    createdAt: '2026-09-24',
     image: {
       src: '/images/products/cos-camara-intreaga.webp',
       alt: 'Coș mare de nuiele cu borcane, brânzeturi și ceai',
