@@ -1,8 +1,9 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
 import { SEED_PRODUCTS } from '../constants/seedProducts'
+import { renderWithRouter } from '../test/renderWithRouter'
 import type { Product } from '../types'
 import { FilterableProductGrid } from './FilterableProductGrid'
 
@@ -99,5 +100,56 @@ describe('FilterableProductGrid', () => {
     await user.click(screen.getByRole('button', { name: 'Șterge filtrele' }))
     expect(sort).toHaveValue('pret-crescator')
     expect(prices()).toEqual(prices().toSorted((a, b) => a - b))
+  })
+
+  it('opens with the filters and order a copied link holds', () => {
+    renderWithRouter(
+      [{ path: '/', element: <FilterableProductGrid products={SEED_PRODUCTS} showsCategories /> }],
+      '/?categorie=miere&stoc=da&ordine=pret-descrescator',
+    )
+
+    expect(screen.getByRole('checkbox', { name: 'Miere' })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: 'Doar ce e în stoc' })).toBeChecked()
+    expect(screen.getByRole('combobox', { name: 'Ordonează' })).toHaveValue('pret-descrescator')
+    const honey = SEED_PRODUCTS.filter((p) => p.category === 'miere')
+    expect(shownNames()).toHaveLength(
+      honey.filter((p) => p.kind !== 'product' || p.stock > 0).length,
+    )
+  })
+
+  it('writes each change into the URL in place, keeping the search query', async () => {
+    const user = userEvent.setup()
+    const { router } = renderWithRouter(
+      [{ path: '/', element: <FilterableProductGrid products={SEED_PRODUCTS} showsText /> }],
+      '/?q=miere',
+    )
+    const entries = () => router.state.historyAction
+
+    await user.type(screen.getByRole('searchbox', { name: 'Caută pe raft' }), 'tei')
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Ordonează' }), 'Nume: A–Z')
+
+    expect(router.state.location.search).toBe('?q=miere&text=tei&ordine=nume')
+    expect(screen.getByRole('searchbox', { name: 'Caută pe raft' })).toHaveValue('tei')
+    // Replaced, not pushed: Back leaves the list instead of undoing one checkbox at a time.
+    expect(entries()).toBe('REPLACE')
+
+    await user.click(screen.getByRole('checkbox', { name: 'Doar ce e în stoc' }))
+    await user.click(screen.getByRole('button', { name: 'Șterge filtrele' }))
+    expect(router.state.location.search).toBe('?q=miere&ordine=nume')
+  })
+
+  it('filters at each keystroke but writes the text to the URL only after a pause', async () => {
+    const user = userEvent.setup()
+    const { router } = renderWithRouter(
+      [{ path: '/', element: <FilterableProductGrid products={SEED_PRODUCTS} showsText /> }],
+      '/',
+    )
+
+    await user.type(screen.getByRole('searchbox', { name: 'Caută pe raft' }), 'catina')
+
+    expect(shownNames()).toEqual(['Dulceață de cătină'])
+    // Safari refuses more than ~100 history updates in 30 s: not one per keystroke.
+    expect(router.state.location.search).toBe('')
+    await waitFor(() => expect(router.state.location.search).toBe('?text=catina'))
   })
 })

@@ -6,7 +6,7 @@ import { SiteHeader } from './SiteHeader'
 
 export function Layout() {
   useScrollOnNavigation()
-  // A lazy page can take a moment to download; say so instead of looking frozen.
+  // A lazy page or its data can take a moment to arrive; say so instead of looking frozen.
   const isNavigating = useNavigation().state !== 'idle'
 
   return (
@@ -23,6 +23,9 @@ export function Layout() {
           className="bg-afina-500 fixed inset-x-0 top-0 z-30 h-1 animate-pulse"
         />
       )}
+      {/* Always in the page, so screen readers hear the text when it appears (a shelf or the search
+        catalogue is read before the page shows, and a slow read would otherwise pass in silence). */}
+      <output className="sr-only">{isNavigating ? COMMON_TEXT.pageLoading : ''}</output>
       <SiteHeader />
       <main id="continut" tabIndex={-1} aria-busy={isNavigating} className="outline-none">
         <Outlet />

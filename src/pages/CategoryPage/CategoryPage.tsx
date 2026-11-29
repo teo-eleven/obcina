@@ -1,12 +1,12 @@
-import { useParams } from 'react-router'
-import { CATEGORIES } from '../../constants'
+import { useLoaderData, useParams } from 'react-router'
+import { findCategory } from '../../utils'
 import { NotFoundPage } from '../NotFoundPage'
 import { Shelf } from './Shelf'
+import type { shelfLoader } from './shelfLoader'
 
 export function CategoryPage() {
-  const slug = useParams().slug
-  // The slug comes from the URL, so it is checked against the known shelves before any query runs.
-  const category = CATEGORIES.find((candidate) => candidate.slug === slug)
-  if (!category) return <NotFoundPage />
-  return <Shelf category={category} />
+  const category = findCategory(useParams().slug)
+  const result = useLoaderData<typeof shelfLoader>()
+  if (!category || !result) return <NotFoundPage />
+  return <Shelf category={category} result={result} />
 }

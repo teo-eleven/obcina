@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useLocation } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -138,5 +138,20 @@ describe('SearchBox', () => {
 
     expect(await screen.findByRole('option', { name: /Miere de tei/ })).toBeInTheDocument()
     expect(fetchCatalogue).toHaveBeenCalledTimes(failedReads + 1)
+  })
+
+  it('shows the query of the results page it is on, and empties when the visitor leaves it', async () => {
+    const { router } = renderWithRouter(
+      [{ path: '*', element: <SearchBox /> }],
+      '/cautare?q=%20miere%20&stoc=da',
+    )
+    const field = screen.getByRole('searchbox', { name: 'Caută în cămară' })
+    expect(field).toHaveValue('miere')
+
+    await act(() => router.navigate('/cautare?q=ceai'))
+    expect(field).toHaveValue('ceai')
+
+    await act(() => router.navigate('/categorie/miere'))
+    expect(field).toHaveValue('')
   })
 })

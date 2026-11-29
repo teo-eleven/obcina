@@ -6,11 +6,12 @@ import { SEED_PRODUCTS } from '../../constants/seedProducts'
 import { formatPrice } from '../../utils'
 import { fetchCategoryProducts } from '../../services'
 import { renderWithRouter } from '../../test/renderWithRouter'
-import { CategoryPage } from '.'
+import { categoryRoute } from '.'
 
 vi.mock('../../services/productsRepository')
 
-const ROUTES = [{ path: '/categorie/:slug', element: <CategoryPage /> }]
+// The real route: the shelf is read by its loader before the page shows.
+const ROUTES = [{ path: '/categorie/:slug', HydrateFallback: () => null, ...categoryRoute }]
 const honey = SEED_PRODUCTS.filter((product) => product.category === 'miere')
 const jams = SEED_PRODUCTS.filter((product) => product.category === 'dulceturi')
 const miere = CATEGORIES.find((category) => category.slug === 'miere')
@@ -46,11 +47,11 @@ describe('CategoryPage', () => {
     })
   })
 
-  it('shows the not-found page for an unknown category without loading products', () => {
+  it('shows the not-found page for an unknown category without loading products', async () => {
     renderWithRouter(ROUTES, '/categorie/nu-exista')
 
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Borcanul ăsta nu e în cămară' }),
+      await screen.findByRole('heading', { level: 1, name: 'Borcanul ăsta nu e în cămară' }),
     ).toBeInTheDocument()
     expect(fetchCategoryProducts).not.toHaveBeenCalled()
   })
@@ -58,18 +59,31 @@ describe('CategoryPage', () => {
   it('shows the category name and description', async () => {
     renderWithRouter(ROUTES, '/categorie/miere')
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Miere' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Miere' })).toBeInTheDocument()
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
     expect(screen.getByText(miere?.description ?? '')).toBeInTheDocument()
     await screen.findByRole('list', { name: 'Produse' })
   })
 
-  it('announces loading while products are fetched', async () => {
-    vi.mocked(fetchCategoryProducts).mockReturnValue(new Promise(() => undefined))
-
+  it('announces loading while a retry reads the shelf again', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    vi.mocked(fetchCategoryProducts)
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockReturnValueOnce(new Promise(() => undefined))
     renderWithRouter(ROUTES, '/categorie/miere')
 
+    await userEvent.click(await screen.findByRole('button', { name: 'Încearcă din nou' }))
+
     expect(await screen.findByRole('status')).toHaveTextContent('Se încarcă produsele…')
+  })
+
+  it('does not read the shelf again when only the filters change', async () => {
+    const user = userEvent.setup()
+    renderWithRouter(ROUTES, '/categorie/miere')
+
+    await user.click(await screen.findByRole('checkbox', { name: 'Doar ce e în stoc' }))
+
+    expect(fetchCategoryProducts).toHaveBeenCalledTimes(1)
   })
 
   it('lists one linked product with its image per item', async () => {

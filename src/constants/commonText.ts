@@ -16,6 +16,7 @@ export const COMMON_TEXT = {
   navStory: 'Povestea',
   retry: 'Încearcă din nou',
   appLoading: 'Se deschide cămara…',
+  pageLoading: 'Se încarcă pagina…',
   routeErrorTitle: 'Pagina nu s-a putut deschide',
   routeErrorBody:
     'Poate s-a întrerupt conexiunea sau am pus între timp o versiune nouă a magazinului.',

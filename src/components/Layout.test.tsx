@@ -70,4 +70,25 @@ describe('Layout', () => {
 
     expect(screen.getByText(/nu se procesează plăți reale/i)).toBeInTheDocument()
   })
+
+  it('tells screen readers a page is loading while its loader runs', async () => {
+    const { router } = renderWithRouter(
+      [
+        {
+          element: <Layout />,
+          children: [
+            { path: '/', element: <h1>Acasă de test</h1> },
+            { path: '/lent', loader: () => new Promise(() => undefined), element: <h1>Lent</h1> },
+          ],
+        },
+      ],
+      '/',
+    )
+    expect(screen.queryByText('Se încarcă pagina…')).not.toBeInTheDocument()
+
+    act(() => void router.navigate('/lent'))
+
+    // A polite live region, so the wait is announced instead of passing in silence.
+    expect(await screen.findByText('Se încarcă pagina…')).toHaveRole('status')
+  })
 })

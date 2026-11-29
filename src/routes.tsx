@@ -13,7 +13,7 @@ export const routes: RouteObject[] = [
       // Lazy: the shelf pulls in Firebase and zod, which the home page never needs.
       {
         path: 'categorie/:slug',
-        lazy: async () => ({ Component: (await import('./pages/CategoryPage')).CategoryPage }),
+        lazy: async () => (await import('./pages/CategoryPage')).categoryRoute,
       },
       {
         path: 'produs/:slug',
@@ -21,7 +21,7 @@ export const routes: RouteObject[] = [
       },
       {
         path: 'cautare',
-        lazy: async () => ({ Component: (await import('./pages/SearchPage')).SearchPage }),
+        lazy: async () => (await import('./pages/SearchPage')).searchRoute,
       },
       {
         path: 'cos',
