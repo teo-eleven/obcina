@@ -1,13 +1,18 @@
 import type { Product } from '../types'
 
-const byName = (a: Product, b: Product) => a.name.localeCompare(b.name, 'ro')
+// Same name (unlikely, but allowed): the slug, which is unique, keeps the order fixed.
+const byName = (a: Product, b: Product) =>
+  a.name.localeCompare(b.name, 'ro') || a.slug.localeCompare(b.slug)
+
+// ISO days (YYYY-MM-DD) order correctly as plain text, whatever the locale.
+const newestFirst = (a: Product, b: Product) =>
+  a.createdAt === b.createdAt ? 0 : a.createdAt < b.createdAt ? 1 : -1
 
 const COMPARATORS: Readonly<Record<string, (a: Product, b: Product) => number>> = {
   'pret-crescator': (a, b) => a.priceBani - b.priceBani || byName(a, b),
   'pret-descrescator': (a, b) => b.priceBani - a.priceBani || byName(a, b),
   nume: byName,
-  // ISO days compare correctly as text.
-  noi: (a, b) => b.createdAt.localeCompare(a.createdAt) || byName(a, b),
+  noi: (a, b) => newestFirst(a, b) || byName(a, b),
 }
 
 /**

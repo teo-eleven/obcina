@@ -50,4 +50,10 @@ describe('sortProducts', () => {
     const dates = sortProducts(SEED_PRODUCTS, 'noi').map((p) => p.createdAt)
     expect(dates).toEqual(dates.toSorted().toReversed())
   })
+
+  it('breaks a tie on the same name by slug, so the order never depends on the input', () => {
+    const twins = [make('z', 'Afine', 3200, '2026-10-01'), make('y', 'Afine', 3200, '2026-10-01')]
+    expect(sortProducts(twins, 'nume').map((p) => p.slug)).toEqual(['y', 'z'])
+    expect(sortProducts(twins.toReversed(), 'noi').map((p) => p.slug)).toEqual(['y', 'z'])
+  })
 })

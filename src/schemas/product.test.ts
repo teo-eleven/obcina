@@ -272,9 +272,13 @@ describe('types', () => {
       expect(productSchema.safeParse({ ...validProduct, createdAt: '2026-02-28' }).success).toBe(
         true,
       )
+      // A leap day, in a leap year.
+      expect(productSchema.safeParse({ ...validProduct, createdAt: '2028-02-29' }).success).toBe(
+        true,
+      )
     })
 
-    it.each(['2026-02-30', '2026-13-01', '01.10.2026', '2026-10-01T10:00:00Z', ''])(
+    it.each(['2026-02-30', '2026-02-29', '2026-13-01', '01.10.2026', '2026-10-01T10:00:00Z', ''])(
       'rejects %j',
       (createdAt) => {
         expect(productSchema.safeParse({ ...validProduct, createdAt }).success).toBe(false)

@@ -7,4 +7,11 @@ export const SORT_IDS = [
   'noi',
 ] as const
 
-export const DEFAULT_SORT = 'recomandat' satisfies (typeof SORT_IDS)[number]
+export type SortId = (typeof SORT_IDS)[number]
+
+export const DEFAULT_SORT: SortId = 'recomandat'
+
+/** Narrows any text (a select's value, later a URL parameter) to a known sort, or the default. */
+export function toSortId(value: string): SortId {
+  return SORT_IDS.find((id) => id === value) ?? DEFAULT_SORT
+}

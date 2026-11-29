@@ -1,4 +1,12 @@
-import { DEFAULT_SORT, FILTER_TEXT, NO_FILTERS, PRIMARY_BUTTON, SORT_IDS } from '../constants'
+import {
+  DEFAULT_SORT,
+  FILTER_TEXT,
+  NO_FILTERS,
+  PRIMARY_BUTTON,
+  SORT_IDS,
+  toSortId,
+  type SortId,
+} from '../constants'
 import { useId, useRef, useState } from 'react'
 import type { Product, ProductFilters } from '../types'
 import {
@@ -30,7 +38,7 @@ export function FilterableProductGrid({
 }: FilterableProductGridProps) {
   const [filters, setFilters] = useState<ProductFilters>(NO_FILTERS)
   const [isOpen, setIsOpen] = useState(false)
-  const [sortId, setSortId] = useState<string>(DEFAULT_SORT)
+  const [sortId, setSortId] = useState<SortId>(DEFAULT_SORT)
   const panelId = useId()
   // Clearing removes the button that was clicked; focus lands on the list's top instead of <body>.
   const top = useRef<HTMLDivElement>(null)
@@ -67,8 +75,8 @@ export function FilterableProductGrid({
           {FILTER_TEXT.sort}
           <select
             value={sortId}
-            onChange={(event) => setSortId(event.target.value)}
-            className="border-lemn-600 bg-crema-50 rounded-full border px-3 py-1"
+            onChange={(event) => setSortId(toSortId(event.target.value))}
+            className="border-lemn-600 bg-crema-50 focus:border-brad-700 min-h-11 rounded-full border px-3"
           >
             {SORT_IDS.map((id) => (
               <option key={id} value={id}>
