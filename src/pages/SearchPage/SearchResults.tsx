@@ -47,7 +47,9 @@ export function SearchResults({ query }: { query: string }) {
           </Link>
         </div>
       )}
-      {matches.length > 0 && <FilterableProductGrid products={matches} showsCategories />}
+      {matches.length > 0 && ( // A new query starts with fresh filters: an option it no longer offers must not stay on, hidden.
+        <FilterableProductGrid key={query} products={matches} showsCategories />
+      )}
     </div>
   )
 }

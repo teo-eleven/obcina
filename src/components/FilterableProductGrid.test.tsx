@@ -70,6 +70,8 @@ describe('FilterableProductGrid', () => {
 
     expect(shownNames()).toHaveLength(jams.length)
     expect(screen.getByRole('searchbox', { name: 'Caută pe raft' })).toHaveValue('')
+    // The clicked button is gone; focus waits at the top of the list, not on <body>.
+    expect(document.activeElement).not.toBe(document.body)
   })
 
   it('folds the filters behind a button that says whether they are open', async () => {
@@ -80,8 +82,7 @@ describe('FilterableProductGrid', () => {
     await user.click(toggle)
 
     expect(toggle).toHaveAttribute('aria-expanded', 'true')
-    expect(
-      document.getElementById(toggle.getAttribute('aria-controls') ?? ''),
-    ).toHaveAccessibleName('Filtrează produsele')
+    const panel = document.getElementById(toggle.getAttribute('aria-controls') ?? '')
+    expect(panel).toContainElement(screen.getByRole('checkbox', { name: 'Doar ce e în stoc' }))
   })
 })

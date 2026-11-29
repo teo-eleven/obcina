@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SEED_PRODUCTS } from '../../constants/seedProducts'
@@ -76,5 +76,18 @@ describe('SearchPage', () => {
 
     const echoed = await screen.findByText(/^Rezultate pentru/)
     expect(echoed.textContent?.length).toBeLessThan(130)
+  })
+
+  it('starts a new query with fresh filters, so a hidden option cannot stay on', async () => {
+    const user = userEvent.setup()
+    const { router } = renderWithRouter(ROUTES, '/cautare?q=dulceata')
+    await screen.findByRole('list', { name: 'Produse' })
+    await user.click(screen.getByRole('checkbox', { name: 'Doar ce e în stoc' }))
+    expect(screen.getByRole('button', { name: 'Filtre (1)' })).toBeInTheDocument()
+
+    await act(() => router.navigate('/cautare?q=miere'))
+
+    expect(screen.getByRole('button', { name: 'Filtre' })).toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: 'Doar ce e în stoc' })).not.toBeChecked()
   })
 })

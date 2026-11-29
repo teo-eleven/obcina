@@ -1,4 +1,10 @@
-import { CATEGORIES, FILTER_TEXT, SEARCH_MAX_LENGTH } from '../constants'
+import {
+  CATEGORIES,
+  FILTER_CHIP,
+  FILTER_LEGEND,
+  FILTER_TEXT,
+  SEARCH_MAX_LENGTH,
+} from '../constants'
 import { useId } from 'react'
 import type { CategorySlug, PriceBand, ProductFilters } from '../types'
 
@@ -11,11 +17,6 @@ interface ProductFilterFieldsProps {
   readonly categories: readonly CategorySlug[]
   readonly priceBands: readonly PriceBand[]
 }
-
-// A choice drawn as a label tag; the input inside stays real (keyboard, screen readers).
-const CHIP =
-  'border-lemn-600 has-[:checked]:bg-brad-700 has-[:checked]:text-crema-50 has-[:checked]:border-brad-700 has-[:focus-visible]:outline-afina-500 cursor-pointer rounded-full border px-3 py-1 text-sm has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2'
-const LEGEND = 'mb-2 text-sm font-semibold'
 
 /** The filter controls themselves; every change applies at once, there is nothing to submit. */
 export function ProductFilterFields({
@@ -38,7 +39,7 @@ export function ProductFilterFields({
     <div className="flex flex-col gap-5">
       {showsText && (
         <div>
-          <label htmlFor={`${id}-text`} className={`${LEGEND} block`}>
+          <label htmlFor={`${id}-text`} className={`${FILTER_LEGEND} block`}>
             {FILTER_TEXT.text}
           </label>
           <input
@@ -54,16 +55,19 @@ export function ProductFilterFields({
       )}
       {categories.length > 1 && (
         <fieldset>
-          <legend className={LEGEND}>{FILTER_TEXT.categories}</legend>
+          <legend className={FILTER_LEGEND}>{FILTER_TEXT.categories}</legend>
           <div className="flex flex-wrap gap-2">
             {CATEGORIES.filter((category) => categories.includes(category.slug)).map((category) => (
-              <label key={category.slug} className={CHIP}>
+              <label key={category.slug} className={FILTER_CHIP}>
                 <input
                   type="checkbox"
                   className="sr-only"
                   checked={filters.categories.includes(category.slug)}
                   onChange={() => toggleCategory(category.slug)}
                 />
+                <span aria-hidden="true" className="hidden group-has-[:checked]:inline">
+                  {FILTER_TEXT.checkMark}
+                </span>
                 {category.name}
               </label>
             ))}
@@ -72,10 +76,10 @@ export function ProductFilterFields({
       )}
       {priceBands.length > 1 && (
         <fieldset>
-          <legend className={LEGEND}>{FILTER_TEXT.price}</legend>
+          <legend className={FILTER_LEGEND}>{FILTER_TEXT.price}</legend>
           <div className="flex flex-wrap gap-2">
             {[null, ...priceBands].map((band) => (
-              <label key={band?.id ?? 'any'} className={CHIP}>
+              <label key={band?.id ?? 'any'} className={FILTER_CHIP}>
                 <input
                   type="radio"
                   name={`${id}-price`}
@@ -83,6 +87,9 @@ export function ProductFilterFields({
                   checked={filters.priceBandId === (band?.id ?? null)}
                   onChange={() => update({ priceBandId: band?.id ?? null })}
                 />
+                <span aria-hidden="true" className="hidden group-has-[:checked]:inline">
+                  {FILTER_TEXT.checkMark}
+                </span>
                 {band ? FILTER_TEXT.priceBand[band.id] : FILTER_TEXT.anyPrice}
               </label>
             ))}

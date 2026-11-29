@@ -1,5 +1,5 @@
 import { FILTER_TEXT, NO_FILTERS, PRIMARY_BUTTON } from '../constants'
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import type { Product, ProductFilters } from '../types'
 import { activeFilterCount, applyFilters, availablePriceBands, productCount } from '../utils'
 import { ProductFilterFields } from './ProductFilterFields'
@@ -25,6 +25,12 @@ export function FilterableProductGrid({
   const [filters, setFilters] = useState<ProductFilters>(NO_FILTERS)
   const [isOpen, setIsOpen] = useState(false)
   const panelId = useId()
+  // Clearing removes the button that was clicked; focus lands on the list's top instead of <body>.
+  const top = useRef<HTMLDivElement>(null)
+  function clear() {
+    setFilters(NO_FILTERS)
+    top.current?.focus()
+  }
   const shown = applyFilters(products, filters)
   const count = activeFilterCount(filters)
   const categories = showsCategories
@@ -33,7 +39,11 @@ export function FilterableProductGrid({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div
+        ref={top}
+        tabIndex={-1}
+        className="flex flex-wrap items-center justify-between gap-3 outline-none"
+      >
         <button
           type="button"
           aria-expanded={isOpen}
@@ -43,22 +53,22 @@ export function FilterableProductGrid({
         >
           {count > 0 ? FILTER_TEXT.toggleWithCount(count) : FILTER_TEXT.toggle}
         </button>
-        <output aria-live="polite" className="text-lemn-600 text-sm">
+        <output aria-live="polite" aria-atomic="true" className="text-lemn-600 text-sm">
           {productCount(shown.length)}
         </output>
         {count > 0 && shown.length > 0 && (
           <button
             type="button"
-            onClick={() => setFilters(NO_FILTERS)}
+            onClick={clear}
             className="text-brad-700 hover:text-afina-700 text-sm font-semibold underline"
           >
             {FILTER_TEXT.clear}
           </button>
         )}
       </div>
-      <section
+      {/* Each field has its own label or legend; a named region here would only repeat them. */}
+      <div
         id={panelId}
-        aria-label={FILTER_TEXT.panel}
         className={`border-in-100 rounded-md border p-4 ${isOpen ? 'block' : 'hidden sm:block'}`}
       >
         <ProductFilterFields
@@ -68,13 +78,13 @@ export function FilterableProductGrid({
           categories={categories}
           priceBands={availablePriceBands(products)}
         />
-      </section>
+      </div>
       {shown.length > 0 ? (
         <ProductGrid products={shown} />
       ) : (
         <div className="flex flex-col items-start gap-4">
           <p>{FILTER_TEXT.noMatches}</p>
-          <button type="button" onClick={() => setFilters(NO_FILTERS)} className={PRIMARY_BUTTON}>
+          <button type="button" onClick={clear} className={PRIMARY_BUTTON}>
             {FILTER_TEXT.clear}
           </button>
         </div>
