@@ -1,18 +1,23 @@
 import { SEARCH_TEXT } from '../../constants'
 import { useRef } from 'react'
-import { Link } from 'react-router'
+import { Link, useRevalidator } from 'react-router'
 import { FilterableProductGrid, LoadError } from '../../components'
-import { useRemoteData } from '../../hooks'
-import { fetchCatalogue } from '../../services'
+import type { Product, Settled } from '../../types'
 import { searchProducts } from '../../utils'
+
+interface SearchResultsProps {
+  readonly query: string
+  /** The whole catalogue, read by the route loader. */
+  readonly catalogue: Settled<readonly Product[]>
+}
 
 /**
  * The products matching `query` (every product when it is empty), read from the whole catalogue
  * and matched in the browser, with filters above them.
  */
-export function SearchResults({ query }: { query: string }) {
-  // One read per visit to the page: a new query filters the same catalogue again.
-  const state = useRemoteData('the search catalogue', fetchCatalogue)
+export function SearchResults({ query, catalogue }: SearchResultsProps) {
+  const revalidator = useRevalidator()
+  const state = revalidator.state === 'loading' ? { status: 'loading' as const } : catalogue
   // Retry swaps the button for the loading state; keep keyboard focus here instead of on <body>.
   const region = useRef<HTMLDivElement>(null)
   const matches =
@@ -31,7 +36,7 @@ export function SearchResults({ query }: { query: string }) {
         <LoadError
           message={SEARCH_TEXT.loadError}
           onRetry={() => {
-            state.retry()
+            void revalidator.revalidate()
             region.current?.focus()
           }}
         />
@@ -47,9 +52,7 @@ export function SearchResults({ query }: { query: string }) {
           </Link>
         </div>
       )}
-      {matches.length > 0 && ( // A new query starts with fresh filters: an option it no longer offers must not stay on, hidden.
-        <FilterableProductGrid key={query} products={matches} showsCategories />
-      )}
+      {matches.length > 0 && <FilterableProductGrid products={matches} showsCategories />}
     </div>
   )
 }

@@ -5,8 +5,9 @@ import {
   SEARCH_TEXT,
   pageTitle,
 } from '../../constants'
-import { useSearchParams } from 'react-router'
+import { useLoaderData, useSearchParams } from 'react-router'
 import { normalizeForSearch } from '../../utils'
+import type { catalogueLoader } from './catalogueLoader'
 import { SearchResults } from './SearchResults'
 
 /**
@@ -15,6 +16,7 @@ import { SearchResults } from './SearchResults'
  */
 export function SearchPage() {
   const [params] = useSearchParams()
+  const catalogue = useLoaderData<typeof catalogueLoader>()
   const query = (params.get(SEARCH_PARAM) ?? '').slice(0, SEARCH_MAX_LENGTH).trim()
   const length = normalizeForSearch(query).length
 
@@ -29,7 +31,7 @@ export function SearchPage() {
           <p className="text-lemn-600 mt-3 text-lg">
             {length === 0 ? SEARCH_TEXT.allProducts : SEARCH_TEXT.resultsFor(query)}
           </p>
-          <SearchResults query={length === 0 ? '' : query} />
+          <SearchResults query={length === 0 ? '' : query} catalogue={catalogue} />
         </>
       )}
     </div>

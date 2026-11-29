@@ -1,3 +1,4 @@
+import { COMMON_TEXT } from '../src/constants/commonText'
 import { EMULATOR_HOST, FIRESTORE_EMULATOR_PORT } from '../src/constants/firebase'
 import { expect, test } from './fixtures'
 
@@ -36,6 +37,8 @@ test.describe('network trouble', () => {
   })
 })
 
+// The shelf is read by its route loader before the page shows, so a first visit waits on the
+// app's own loading screen rather than on an empty shelf.
 test('shows the loading state on a slow connection, then the shelf', async ({ page }) => {
   // Firestore answers only once the loading state has been seen, however slow the machine is.
   let answer: () => void = () => undefined
@@ -49,7 +52,7 @@ test('shows the loading state on a slow connection, then the shelf', async ({ pa
 
   await page.goto('/categorie/ceaiuri')
 
-  await expect(page.getByRole('main').getByRole('status')).toHaveText('Se încarcă produsele…')
+  await expect(page.getByRole('status')).toHaveText(COMMON_TEXT.appLoading)
   answer()
   await expect(page.getByRole('list', { name: 'Produse' }).getByRole('listitem')).toHaveCount(3)
 })

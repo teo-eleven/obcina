@@ -4,11 +4,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SEED_PRODUCTS } from '../../constants/seedProducts'
 import { fetchCatalogue } from '../../services'
 import { renderWithRouter } from '../../test/renderWithRouter'
-import { SearchPage } from '.'
+import { searchRoute } from '.'
 
 vi.mock('../../services/productsRepository')
 
-const ROUTES = [{ path: '/cautare', element: <SearchPage /> }]
+// The real route: the catalogue is read by its loader before the page shows.
+const ROUTES = [{ path: '/cautare', HydrateFallback: () => null, ...searchRoute }]
 
 describe('SearchPage', () => {
   beforeEach(() => {
@@ -45,11 +46,11 @@ describe('SearchPage', () => {
     )
   })
 
-  it('asks for one more letter, without reading the catalogue, when the query is too short', () => {
+  it('asks for one more letter, without listing products, when the query is too short', async () => {
     renderWithRouter(ROUTES, '/cautare?q=d')
 
-    expect(screen.getByText('Scrie cel puțin 2 litere.')).toBeInTheDocument()
-    expect(fetchCatalogue).not.toHaveBeenCalled()
+    expect(await screen.findByText('Scrie cel puțin 2 litere.')).toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: 'Produse' })).not.toBeInTheDocument()
   })
 
   it('lists the whole catalogue by name, with a category filter, when there is no query', async () => {
@@ -87,7 +88,10 @@ describe('SearchPage', () => {
 
     await act(() => router.navigate('/cautare?q=miere'))
 
+    // The header search opens a URL with only the query, so the filters start fresh.
     expect(screen.getByRole('button', { name: 'Filtre' })).toBeInTheDocument()
     expect(screen.getByRole('checkbox', { name: 'Doar ce e în stoc' })).not.toBeChecked()
+    // One read for both queries: a new query narrows the catalogue already read.
+    expect(fetchCatalogue).toHaveBeenCalledTimes(1)
   })
 })

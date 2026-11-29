@@ -1,20 +1,17 @@
-import {
-  DEFAULT_SORT,
-  FILTER_TEXT,
-  NO_FILTERS,
-  PRIMARY_BUTTON,
-  SORT_IDS,
-  toSortId,
-  type SortId,
-} from '../constants'
+import { FILTER_TEXT, NO_FILTERS, PRIMARY_BUTTON, SORT_IDS, toSortId } from '../constants'
 import { useId, useRef, useState } from 'react'
-import type { Product, ProductFilters } from '../types'
+import { useSearchParams } from 'react-router'
+import type { Product } from '../types'
 import {
   activeFilterCount,
   applyFilters,
   availablePriceBands,
+  keepOffered,
   productCount,
+  readListState,
   sortProducts,
+  writeListState,
+  type ListState,
 } from '../utils'
 import { ProductFilterFields } from './ProductFilterFields'
 import { ProductGrid } from './ProductGrid'
@@ -29,28 +26,40 @@ interface FilterableProductGridProps {
 
 /**
  * A product grid with filters above it. On a phone the filters fold behind a "Filtre (n)" button,
- * so the products stay first on screen; from `sm` up they are always shown.
+ * so the products stay first on screen; from `sm` up they are always shown. Filters and order live
+ * in the URL, so a copied link reopens the same list.
  */
 export function FilterableProductGrid({
   products,
   showsText = false,
   showsCategories = false,
 }: FilterableProductGridProps) {
-  const [filters, setFilters] = useState<ProductFilters>(NO_FILTERS)
+  const [params, setParams] = useSearchParams()
   const [isOpen, setIsOpen] = useState(false)
-  const [sortId, setSortId] = useState<SortId>(DEFAULT_SORT)
   const panelId = useId()
   // Clearing removes the button that was clicked; focus lands on the list's top instead of <body>.
   const top = useRef<HTMLDivElement>(null)
-  function clear() {
-    setFilters(NO_FILTERS)
-    top.current?.focus()
-  }
-  const shown = sortProducts(applyFilters(products, filters), sortId)
-  const count = activeFilterCount(filters)
   const categories = showsCategories
     ? [...new Set(products.map((product) => product.category))]
     : []
+  const priceBands = availablePriceBands(products)
+  const listState = readListState(params)
+  const sortId = listState.sortId
+  const filters = keepOffered(listState.filters, { categories, priceBands })
+  const textFilters = showsText ? filters : { ...filters, text: '' }
+  // In place: Back leaves the list instead of undoing one filter at a time. Synchronous: in the
+  // default transition the shelf's text field lagged one render behind and its caret jumped to the end.
+  const show = (next: Partial<ListState>) =>
+    setParams((current) => writeListState(current, { filters: textFilters, sortId, ...next }), {
+      replace: true,
+      flushSync: true,
+    })
+  function clear() {
+    show({ filters: NO_FILTERS })
+    top.current?.focus()
+  }
+  const shown = sortProducts(applyFilters(products, textFilters), sortId)
+  const count = activeFilterCount(textFilters)
 
   return (
     <div className="flex flex-col gap-6">
@@ -75,7 +84,7 @@ export function FilterableProductGrid({
           {FILTER_TEXT.sort}
           <select
             value={sortId}
-            onChange={(event) => setSortId(toSortId(event.target.value))}
+            onChange={(event) => show({ sortId: toSortId(event.target.value) })}
             className="border-lemn-600 bg-crema-50 focus:border-brad-700 min-h-11 rounded-full border px-3"
           >
             {SORT_IDS.map((id) => (
@@ -101,11 +110,11 @@ export function FilterableProductGrid({
         className={`border-in-100 rounded-md border p-4 ${isOpen ? 'block' : 'hidden sm:block'}`}
       >
         <ProductFilterFields
-          filters={filters}
-          onChange={setFilters}
+          filters={textFilters}
+          onChange={(next) => show({ filters: next })}
           showsText={showsText}
           categories={categories}
-          priceBands={availablePriceBands(products)}
+          priceBands={priceBands}
         />
       </div>
       {shown.length > 0 ? (

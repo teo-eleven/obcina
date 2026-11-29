@@ -1,6 +1,13 @@
-import { SEARCH_INPUT, SEARCH_MAX_LENGTH, SEARCH_MIN_LENGTH, SEARCH_TEXT } from '../constants'
+import {
+  SEARCH_INPUT,
+  SEARCH_MAX_LENGTH,
+  SEARCH_MIN_LENGTH,
+  SEARCH_PARAM,
+  SEARCH_PATH,
+  SEARCH_TEXT,
+} from '../constants'
 import { useId, useRef, useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import { useSearchCatalogue } from '../hooks'
 import type { Product } from '../types'
 import { normalizeForSearch, searchPath } from '../utils'
@@ -12,14 +19,29 @@ import type { SearchAutocomplete as SearchAutocompleteComponent } from './Search
 const loadAutocomplete = () =>
   import('./SearchAutocomplete').then((module) => module.SearchAutocomplete)
 
+/** The query of the results page the visitor is on; null anywhere else. */
+function useResultsPageQuery(): string | null {
+  const { pathname, search } = useLocation()
+  if (pathname !== SEARCH_PATH) return null
+  return (new URLSearchParams(search).get(SEARCH_PARAM) ?? '').slice(0, SEARCH_MAX_LENGTH)
+}
+
 /**
  * The search in the header. Enter opens the results page; once the autocomplete has loaded, it
- * also suggests products while typing. The typed text lives here, so it survives the swap.
+ * also suggests products while typing. The typed text lives here, so it survives the swap. On the
+ * results page it shows that page's query; leaving the page empties it.
  */
 export function SearchBox() {
   const navigate = useNavigate()
   const { catalogue, load } = useSearchCatalogue()
-  const [query, setQuery] = useState('')
+  const pageQuery = useResultsPageQuery()
+  const [query, setQuery] = useState(pageQuery ?? '')
+  // Follows the URL during render, not in an effect, so the field never shows a stale query first.
+  const [shownPageQuery, setShownPageQuery] = useState(pageQuery)
+  if (pageQuery !== shownPageQuery) {
+    setShownPageQuery(pageQuery)
+    setQuery(pageQuery ?? '')
+  }
   const [loaded, setLoaded] = useState<{
     Autocomplete: typeof SearchAutocompleteComponent
     takesFocus: boolean

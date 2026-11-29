@@ -15,3 +15,15 @@ export const NO_FILTERS: ProductFilters = {
   priceBandId: null,
   isInStockOnly: false,
 }
+
+/** Where a product list keeps its filters and order in the URL, so a copied link reopens them. */
+export const LIST_PARAMS = {
+  text: 'text',
+  category: 'categorie',
+  price: 'pret',
+  inStock: 'stoc',
+  sort: 'ordine',
+} as const
+
+/** The value of `stoc` when only what is in stock is shown. */
+export const IN_STOCK_VALUE = 'da'
