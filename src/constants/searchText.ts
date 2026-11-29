@@ -14,6 +14,6 @@ export const SEARCH_TEXT = {
   pageTitle: 'Căutare',
   heading: 'Căutare',
   resultsFor: (query: string) => `Rezultate pentru „${query}”`,
-  emptyQuery: 'Scrie numele unui produs în căsuța de căutare de sus.',
+  allProducts: 'Toate produsele din cămară.',
   seeCategories: 'Vezi rafturile',
 } as const

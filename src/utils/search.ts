@@ -9,6 +9,11 @@ export function normalizeForSearch(text: string): string {
   return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim().replace(/\s+/g, ' ')
 }
 
+/** Whether a normalised name contains every word of a normalised query, in any order. */
+export function nameHoldsEveryWord(name: string, normalizedQuery: string): boolean {
+  return normalizedQuery.split(' ').every((word) => name.includes(word))
+}
+
 /**
  * The products whose name contains every typed word, wherever it sits in the name. Names that
  * start with the query come first, then the rest by name; a query too short to mean much finds nothing.
@@ -16,10 +21,9 @@ export function normalizeForSearch(text: string): string {
 export function searchProducts(products: readonly Product[], query: string): Product[] {
   const normalized = normalizeForSearch(query)
   if (normalized.length < SEARCH_MIN_LENGTH) return []
-  const words = normalized.split(' ')
   return products
     .map((product) => ({ product, name: normalizeForSearch(product.name) }))
-    .filter(({ name }) => words.every((word) => name.includes(word)))
+    .filter(({ name }) => nameHoldsEveryWord(name, normalized))
     .toSorted((a, b) => {
       const byStart = Number(b.name.startsWith(normalized)) - Number(a.name.startsWith(normalized))
       return byStart || a.product.name.localeCompare(b.product.name, 'ro')
