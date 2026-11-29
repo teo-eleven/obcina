@@ -13,8 +13,11 @@ function prefersReducedMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
-// Where each history entry was last scrolled to, by its location key (kept for this tab's visit).
-const savedPositions = new Map<string, number>()
+/**
+ * Where each history entry was last scrolled to, by its location key (kept for this tab's visit).
+ * Exported only so a test can check it does not grow with every filter change.
+ */
+export const savedPositions = new Map<string, number>()
 
 // React Router scrolls neither to `#section` nor to the top of a new page on in-app navigation, so
 // this hook does both, after the new page has rendered:
@@ -41,12 +44,20 @@ export function useScrollOnNavigation() {
   // event (a shorter page clamps the position), so that event is never saved under the old key.
   // Saved right away as well: a filter change rewrites the URL in place under a new key, without
   // scrolling, and Back must still find that entry's place.
+  // An entry rewritten in place (a filter change) can never be returned to: its position goes.
   useLayoutEffect(() => {
     const save = () => savedPositions.set(key, window.scrollY)
     save()
     window.addEventListener('scroll', save, { passive: true })
     return () => window.removeEventListener('scroll', save)
   }, [key])
+  const previousKey = useRef(key)
+  useLayoutEffect(() => {
+    if (navigationType === 'REPLACE' && previousKey.current !== key) {
+      savedPositions.delete(previousKey.current)
+    }
+    previousKey.current = key
+  }, [key, navigationType])
 
   useEffect(() => {
     if (isRestored.current) return

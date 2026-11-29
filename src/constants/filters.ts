@@ -27,3 +27,6 @@ export const LIST_PARAMS = {
 
 /** The value of `stoc` when only what is in stock is shown. */
 export const IN_STOCK_VALUE = 'da'
+
+/** How long typing in a list's text filter pauses before the text is written to the URL. */
+export const TEXT_SAVE_DELAY_MS = 300

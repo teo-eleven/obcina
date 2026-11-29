@@ -1,6 +1,14 @@
-import { FILTER_TEXT, NO_FILTERS, PRIMARY_BUTTON, SORT_IDS, toSortId } from '../constants'
+import {
+  FILTER_TEXT,
+  NO_FILTERS,
+  PRIMARY_BUTTON,
+  SORT_IDS,
+  TEXT_SAVE_DELAY_MS,
+  toSortId,
+} from '../constants'
 import { useId, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
+import { useDraftText } from '../hooks'
 import type { Product } from '../types'
 import {
   activeFilterCount,
@@ -46,15 +54,19 @@ export function FilterableProductGrid({
   const listState = readListState(params)
   const sortId = listState.sortId
   const filters = keepOffered(listState.filters, { categories, priceBands })
-  const textFilters = showsText ? filters : { ...filters, text: '' }
-  // In place: Back leaves the list instead of undoing one filter at a time. Synchronous: in the
-  // default transition the shelf's text field lagged one render behind and its caret jumped to the end.
-  const show = (next: Partial<ListState>) =>
+  // The field follows each keystroke; the URL gets the text after a pause in typing.
+  const text = useDraftText(filters.text, TEXT_SAVE_DELAY_MS)
+  const textFilters = { ...filters, text: showsText ? text.draft : '' }
+  // In place: Back leaves the list instead of undoing one filter at a time. Every write carries the
+  // current draft, so a pending text save is no longer needed.
+  function show(next: Partial<ListState>) {
+    text.cancel()
     setParams((current) => writeListState(current, { filters: textFilters, sortId, ...next }), {
       replace: true,
-      flushSync: true,
     })
+  }
   function clear() {
+    text.reset()
     show({ filters: NO_FILTERS })
     top.current?.focus()
   }
@@ -111,7 +123,11 @@ export function FilterableProductGrid({
       >
         <ProductFilterFields
           filters={textFilters}
-          onChange={(next) => show({ filters: next })}
+          onChange={(next) =>
+            next.text === textFilters.text
+              ? show({ filters: next })
+              : text.change(next.text, (draft) => show({ filters: { ...next, text: draft } }))
+          }
           showsText={showsText}
           categories={categories}
           priceBands={priceBands}

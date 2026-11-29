@@ -143,7 +143,7 @@ describe('SearchBox', () => {
   it('shows the query of the results page it is on, and empties when the visitor leaves it', async () => {
     const { router } = renderWithRouter(
       [{ path: '*', element: <SearchBox /> }],
-      '/cautare?q=miere&stoc=da',
+      '/cautare?q=%20miere%20&stoc=da',
     )
     const field = screen.getByRole('searchbox', { name: 'Caută în cămară' })
     expect(field).toHaveValue('miere')

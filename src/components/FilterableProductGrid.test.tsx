@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
@@ -136,5 +136,20 @@ describe('FilterableProductGrid', () => {
     await user.click(screen.getByRole('checkbox', { name: 'Doar ce e în stoc' }))
     await user.click(screen.getByRole('button', { name: 'Șterge filtrele' }))
     expect(router.state.location.search).toBe('?q=miere&ordine=nume')
+  })
+
+  it('filters at each keystroke but writes the text to the URL only after a pause', async () => {
+    const user = userEvent.setup()
+    const { router } = renderWithRouter(
+      [{ path: '/', element: <FilterableProductGrid products={SEED_PRODUCTS} showsText /> }],
+      '/',
+    )
+
+    await user.type(screen.getByRole('searchbox', { name: 'Caută pe raft' }), 'catina')
+
+    expect(shownNames()).toEqual(['Dulceață de cătină'])
+    // Safari refuses more than ~100 history updates in 30 s: not one per keystroke.
+    expect(router.state.location.search).toBe('')
+    await waitFor(() => expect(router.state.location.search).toBe('?text=catina'))
   })
 })

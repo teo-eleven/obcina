@@ -23,7 +23,8 @@ const loadAutocomplete = () =>
 function useResultsPageQuery(): string | null {
   const { pathname, search } = useLocation()
   if (pathname !== SEARCH_PATH) return null
-  return (new URLSearchParams(search).get(SEARCH_PARAM) ?? '').slice(0, SEARCH_MAX_LENGTH)
+  // Cut and trimmed like the results page does, so the field and the page show the same words.
+  return (new URLSearchParams(search).get(SEARCH_PARAM) ?? '').slice(0, SEARCH_MAX_LENGTH).trim()
 }
 
 /**

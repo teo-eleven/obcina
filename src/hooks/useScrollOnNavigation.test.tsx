@@ -1,7 +1,7 @@
 import { act } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderWithRouter } from '../test/renderWithRouter'
-import { useScrollOnNavigation } from './useScrollOnNavigation'
+import { savedPositions, useScrollOnNavigation } from './useScrollOnNavigation'
 
 const ROUTES = [
   {
@@ -53,5 +53,16 @@ describe('useScrollOnNavigation', () => {
     await act(() => router.navigate(-1))
 
     expect(scrolls).toHaveBeenLastCalledWith(0, 600)
+  })
+
+  it('forgets an entry once a filter change has rewritten it in place', async () => {
+    const before = savedPositions.size
+    const { router } = renderWithRouter(ROUTES, '/categorie/ceaiuri')
+
+    for (const query of ['?stoc=da', '?stoc=da&ordine=nume', '?ordine=nume']) {
+      await act(() => router.navigate(`/categorie/ceaiuri${query}`, { replace: true }))
+    }
+
+    expect(savedPositions.size).toBe(before + 1)
   })
 })
