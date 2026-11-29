@@ -30,6 +30,17 @@ const text = (min: number, max: number, pattern = SINGLE_LINE) =>
 
 const wholeNumber = (min: number, max: number) => z.int().check(z.gte(min), z.lte(max))
 
+// A calendar day (YYYY-MM-DD) that really exists: 2026-02-30 is rejected.
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/
+const calendarDay = z.string().check(
+  z.regex(ISO_DAY),
+  z.refine((day) => {
+    // Every check runs, so this must not throw on text the regex already rejected.
+    const date = new Date(`${day}T00:00:00Z`)
+    return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(day)
+  }, 'Not a real calendar day'),
+)
+
 const MAX_PRICE_BANI = 100_000 // 1000 lei: anything above is a typo, not a jar of honey
 
 const commonFields = {
@@ -38,6 +49,8 @@ const commonFields = {
   description: text(20, 600, MULTI_LINE),
   // Money is always integer bani (1999 = 19,99 lei), never a float.
   priceBani: wholeNumber(1, MAX_PRICE_BANI),
+  // When the product joined the shop: fixed in the content file, so a re-seed never reorders the newest-first list.
+  createdAt: calendarDay,
   image: z.object({
     // Only our own optimised images, so a product can't pull in an external URL.
     src: z.string().check(z.regex(new RegExp(`^/images/products/${KEBAB}\\.webp$`))),

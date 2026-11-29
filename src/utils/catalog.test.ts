@@ -9,6 +9,7 @@ const jam: SingleProduct = {
   name: 'Dulceață de afine',
   description: 'Afine culese de mână din pădurile Obcinelor, fierte încet cu puțin zahăr.',
   priceBani: 2499,
+  createdAt: '2026-10-01',
   image: { src: '/images/products/dulceata-de-afine.webp', alt: 'Borcan de dulceață de afine' },
   category: 'dulceturi',
   weightGrams: 350,
@@ -31,6 +32,7 @@ const basket: GiftBasket = {
   name: 'Coș de sărbătoare',
   description: 'Câte puțin din toate, gata de dăruit: dulceață și miere de munte.',
   priceBani: 15999,
+  createdAt: '2026-10-01',
   image: { src: '/images/products/cos-de-sarbatoare.webp', alt: 'Coș cu bunătăți de munte' },
   category: 'cosuri-cadou',
   components: [

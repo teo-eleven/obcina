@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useLocation } from 'react-router'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SEED_PRODUCTS } from '../constants/seedProducts'
 import { fetchCatalogue } from '../services'
 import { renderWithRouter } from '../test/renderWithRouter'
@@ -37,6 +37,12 @@ const optionNames = () =>
     .map((option) => option.textContent)
 
 describe('SearchBox', () => {
+  // The first import of Base UI can take over a second on a busy machine; load it once up front,
+  // so the tests wait on the swap, not on the transform (it was the suite's one flaky test).
+  beforeAll(async () => {
+    await import('./SearchAutocomplete')
+  })
+
   beforeEach(() => {
     vi.resetAllMocks()
     vi.mocked(fetchCatalogue).mockResolvedValue([...SEED_PRODUCTS])

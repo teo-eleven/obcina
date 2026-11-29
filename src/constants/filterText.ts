@@ -1,4 +1,5 @@
 import type { PriceBandId } from '../types'
+import type { SORT_IDS } from './sort'
 
 /** The filters above a shelf or the search results. */
 export const FILTER_TEXT = {
@@ -19,4 +20,12 @@ export const FILTER_TEXT = {
   inStockOnly: 'Doar ce e în stoc',
   clear: 'Șterge filtrele',
   noMatches: 'Niciun produs nu se potrivește filtrelor.',
+  sort: 'Ordonează',
+  sortOption: {
+    recomandat: 'Recomandate',
+    'pret-crescator': 'Preț: de la mic la mare',
+    'pret-descrescator': 'Preț: de la mare la mic',
+    nume: 'Nume: A–Z',
+    noi: 'Cele mai noi',
+  } satisfies Record<(typeof SORT_IDS)[number], string>,
 } as const
