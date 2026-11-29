@@ -1,18 +1,26 @@
 import { SEARCH_TEXT } from '../../constants'
 import { useRef } from 'react'
 import { Link } from 'react-router'
-import { LoadError, ProductGrid } from '../../components'
+import { FilterableProductGrid, LoadError } from '../../components'
 import { useRemoteData } from '../../hooks'
 import { fetchCatalogue } from '../../services'
 import { searchProducts } from '../../utils'
 
-/** The products matching `query`, read from the whole catalogue and matched in the browser. */
+/**
+ * The products matching `query` (every product when it is empty), read from the whole catalogue
+ * and matched in the browser, with filters above them.
+ */
 export function SearchResults({ query }: { query: string }) {
   // One read per visit to the page: a new query filters the same catalogue again.
   const state = useRemoteData('the search catalogue', fetchCatalogue)
   // Retry swaps the button for the loading state; keep keyboard focus here instead of on <body>.
   const region = useRef<HTMLDivElement>(null)
-  const matches = state.status === 'ready' ? searchProducts(state.data, query) : []
+  const matches =
+    state.status !== 'ready'
+      ? []
+      : query === ''
+        ? state.data.toSorted((a, b) => a.name.localeCompare(b.name, 'ro'))
+        : searchProducts(state.data, query)
 
   return (
     <div ref={region} tabIndex={-1} className="mt-10 outline-none">
@@ -39,7 +47,9 @@ export function SearchResults({ query }: { query: string }) {
           </Link>
         </div>
       )}
-      {matches.length > 0 && <ProductGrid products={matches} />}
+      {matches.length > 0 && ( // A new query starts with fresh filters: an option it no longer offers must not stay on, hidden.
+        <FilterableProductGrid key={query} products={matches} showsCategories />
+      )}
     </div>
   )
 }

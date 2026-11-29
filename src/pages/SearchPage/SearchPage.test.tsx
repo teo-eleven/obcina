@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SEED_PRODUCTS } from '../../constants/seedProducts'
@@ -45,13 +45,20 @@ describe('SearchPage', () => {
     )
   })
 
-  it('asks for a name, without reading the catalogue, when the query is empty or too short', () => {
+  it('asks for one more letter, without reading the catalogue, when the query is too short', () => {
     renderWithRouter(ROUTES, '/cautare?q=d')
-    expect(screen.getByText('Scrie cel puțin 2 litere.')).toBeInTheDocument()
 
-    renderWithRouter(ROUTES, '/cautare')
-    expect(screen.getByText(/Scrie numele unui produs/)).toBeInTheDocument()
+    expect(screen.getByText('Scrie cel puțin 2 litere.')).toBeInTheDocument()
     expect(fetchCatalogue).not.toHaveBeenCalled()
+  })
+
+  it('lists the whole catalogue by name, with a category filter, when there is no query', async () => {
+    renderWithRouter(ROUTES, '/cautare')
+
+    const list = await screen.findByRole('list', { name: 'Produse' })
+    expect(within(list).getAllByRole('listitem')).toHaveLength(SEED_PRODUCTS.length)
+    expect(screen.getByText('Toate produsele din cămară.')).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Categorie' })).toBeInTheDocument()
   })
 
   it('offers a retry when the catalogue cannot be read', async () => {
@@ -69,5 +76,18 @@ describe('SearchPage', () => {
 
     const echoed = await screen.findByText(/^Rezultate pentru/)
     expect(echoed.textContent?.length).toBeLessThan(130)
+  })
+
+  it('starts a new query with fresh filters, so a hidden option cannot stay on', async () => {
+    const user = userEvent.setup()
+    const { router } = renderWithRouter(ROUTES, '/cautare?q=dulceata')
+    await screen.findByRole('list', { name: 'Produse' })
+    await user.click(screen.getByRole('checkbox', { name: 'Doar ce e în stoc' }))
+    expect(screen.getByRole('button', { name: 'Filtre (1)' })).toBeInTheDocument()
+
+    await act(() => router.navigate('/cautare?q=miere'))
+
+    expect(screen.getByRole('button', { name: 'Filtre' })).toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: 'Doar ce e în stoc' })).not.toBeChecked()
   })
 })

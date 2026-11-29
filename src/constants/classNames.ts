@@ -17,3 +17,8 @@ export const DISABLED_BUTTON =
 // The header search field: the plain one shown first and the Base UI one that replaces it look alike.
 export const SEARCH_INPUT =
   'border-in-100 bg-crema-50 placeholder:text-lemn-600 focus:border-brad-700 w-full rounded-full border py-1.5 pr-11 pl-4'
+
+// A filter choice drawn as a label tag; the input inside stays real (keyboard, screen readers).
+export const FILTER_CHIP =
+  'group border-lemn-600 has-[:checked]:bg-brad-700 has-[:checked]:text-crema-50 has-[:checked]:border-brad-700 has-[:focus-visible]:outline-afina-500 inline-flex cursor-pointer items-center gap-1 rounded-full border px-3 py-1 text-sm has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2'
+export const FILTER_LEGEND = 'mb-2 text-sm font-semibold'

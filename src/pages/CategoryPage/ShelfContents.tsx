@@ -1,7 +1,7 @@
 import { CATALOG_TEXT } from '../../constants'
 import { useRef } from 'react'
 import { Link } from 'react-router'
-import { LoadError, ProductGrid } from '../../components'
+import { FilterableProductGrid, LoadError } from '../../components'
 import type { CategorySlug } from '../../types'
 import { useRemoteData } from '../../hooks'
 import { fetchCategoryProducts } from '../../services'
@@ -36,7 +36,9 @@ export function ShelfContents({ slug }: { slug: CategorySlug }) {
           </Link>
         </div>
       )}
-      {state.status === 'ready' && state.data.length > 0 && <ProductGrid products={state.data} />}
+      {state.status === 'ready' && state.data.length > 0 && (
+        <FilterableProductGrid products={state.data} showsText />
+      )}
     </div>
   )
 }
