@@ -24,6 +24,8 @@ const PAGES = [
   // Carries Firebase and zod (lazy chunk). Without data it shows the error state; the JS cost is the same.
   { slug: 'categorie', path: '/categorie/miere' },
   { slug: 'produs', path: '/produs/miere-de-tei' },
+  // F4: the search page, with filters and an order read from the URL.
+  { slug: 'cautare', path: '/cautare?q=miere&stoc=da&ordine=pret-crescator' },
 ]
 
 // Minimum category scores, 0–1. Performance rises to 0.9 at step 11.2.
