@@ -1,7 +1,8 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
+import { TEXT_SAVE_DELAY_MS } from '../constants'
 import { SEED_PRODUCTS } from '../constants/seedProducts'
 import { renderWithRouter } from '../test/renderWithRouter'
 import type { Product } from '../types'
@@ -136,6 +137,57 @@ describe('FilterableProductGrid', () => {
     await user.click(screen.getByRole('checkbox', { name: 'Doar ce e în stoc' }))
     await user.click(screen.getByRole('button', { name: 'Șterge filtrele' }))
     expect(router.state.location.search).toBe('?q=miere&ordine=nume')
+  })
+
+  it('keeps every change made before the list redraws', async () => {
+    const { router } = renderWithRouter(
+      [{ path: '/', element: <FilterableProductGrid products={SEED_PRODUCTS} showsCategories /> }],
+      '/',
+    )
+
+    // The router applies each URL change a moment later; a fast visitor (or a slow phone) can
+    // tick a second chip and pick an order in between, and none of it may undo the first tick.
+    // Native events, outside act(): React must not redraw between them, as in a real browser.
+    screen.getByRole('checkbox', { name: 'Miere' }).click()
+    screen.getByRole('checkbox', { name: 'Dulcețuri și gemuri' }).click()
+    const sort = screen.getByRole<HTMLSelectElement>('combobox', { name: 'Ordonează' })
+    sort.value = 'pret-descrescator'
+    sort.dispatchEvent(new Event('change', { bubbles: true }))
+
+    await waitFor(() =>
+      expect(router.state.location.search).toBe(
+        '?categorie=miere&categorie=dulceturi&ordine=pret-descrescator',
+      ),
+    )
+  })
+
+  it('lets a URL from elsewhere win over a write still on its way', async () => {
+    const user = userEvent.setup()
+    const { router } = renderWithRouter(
+      [{ path: '/', element: <FilterableProductGrid products={SEED_PRODUCTS} showsCategories /> }],
+      '/',
+    )
+
+    screen.getByRole('checkbox', { name: 'Miere' }).click()
+    await act(() => router.navigate('/?ordine=nume'))
+    await user.click(screen.getByRole('checkbox', { name: 'Dulcețuri și gemuri' }))
+
+    expect(router.state.location.search).toBe('?categorie=dulceturi&ordine=nume')
+  })
+
+  it('does not save the text typed on one shelf onto the next one', async () => {
+    const user = userEvent.setup()
+    const { router } = renderWithRouter(
+      [{ path: '/:shelf', element: <FilterableProductGrid products={SEED_PRODUCTS} showsText /> }],
+      '/miere',
+    )
+
+    await user.type(screen.getByRole('searchbox', { name: 'Caută pe raft' }), 'tei')
+    await act(() => router.navigate('/ceaiuri'))
+    await act(() => new Promise((resolve) => setTimeout(resolve, TEXT_SAVE_DELAY_MS * 2)))
+
+    expect(router.state.location.search).toBe('')
+    expect(screen.getByRole('searchbox', { name: 'Caută pe raft' })).toHaveValue('')
   })
 
   it('filters at each keystroke but writes the text to the URL only after a pause', async () => {

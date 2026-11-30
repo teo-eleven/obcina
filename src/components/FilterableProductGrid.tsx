@@ -7,9 +7,9 @@ import {
   toSortId,
 } from '../constants'
 import { useId, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { useLocation, useSearchParams } from 'react-router'
 import { useDraftText } from '../hooks'
-import type { Product } from '../types'
+import type { Product, ProductFilters } from '../types'
 import {
   activeFilterCount,
   applyFilters,
@@ -55,19 +55,36 @@ export function FilterableProductGrid({
   const sortId = listState.sortId
   const filters = keepOffered(listState.filters, { categories, priceBands })
   // The field follows each keystroke; the URL gets the text after a pause in typing.
-  const text = useDraftText(filters.text, TEXT_SAVE_DELAY_MS)
+  const text = useDraftText(filters.text, TEXT_SAVE_DELAY_MS, useLocation().pathname)
   const textFilters = { ...filters, text: showsText ? text.draft : '' }
+  // The router shows a new URL a moment after it is written. Until then, the next change builds on
+  // the state written last, not on this render's: two quick clicks keep both. The writes are kept
+  // only while the URL shown is one of them: a URL from elsewhere (a new search, Back) wins.
+  const written = useRef<{ readonly state: ListState; readonly searches: readonly string[] }>(null)
   // In place: Back leaves the list instead of undoing one filter at a time. Every write carries the
   // current draft, so a pending text save is no longer needed.
-  function show(next: Partial<ListState>) {
+  function show(change: (state: ListState) => ListState) {
     text.cancel()
-    setParams((current) => writeListState(current, { filters: textFilters, sortId, ...next }), {
-      replace: true,
-    })
+    const shownSearch = params.toString()
+    const pending = written.current
+    const isBehind =
+      pending !== null &&
+      pending.searches.includes(shownSearch) &&
+      pending.searches.at(-1) !== shownSearch
+    const latest = isBehind ? pending.state : { filters, sortId }
+    const state = change({ ...latest, filters: { ...latest.filters, text: textFilters.text } })
+    const next = writeListState(params, state)
+    written.current = {
+      state,
+      searches: [...(isBehind ? pending.searches : [shownSearch]), next.toString()],
+    }
+    setParams(next, { replace: true })
   }
+  const showFilters = (change: (filters: ProductFilters) => ProductFilters) =>
+    show((state) => ({ ...state, filters: change(state.filters) }))
   function clear() {
     text.reset()
-    show({ filters: NO_FILTERS })
+    showFilters(() => NO_FILTERS)
     top.current?.focus()
   }
   const shown = sortProducts(applyFilters(products, textFilters), sortId)
@@ -96,7 +113,9 @@ export function FilterableProductGrid({
           {FILTER_TEXT.sort}
           <select
             value={sortId}
-            onChange={(event) => show({ sortId: toSortId(event.target.value) })}
+            onChange={(event) =>
+              show((state) => ({ ...state, sortId: toSortId(event.target.value) }))
+            }
             className="border-lemn-600 bg-crema-50 focus:border-brad-700 min-h-11 rounded-full border px-3"
           >
             {SORT_IDS.map((id) => (
@@ -123,10 +142,9 @@ export function FilterableProductGrid({
       >
         <ProductFilterFields
           filters={textFilters}
-          onChange={(next) =>
-            next.text === textFilters.text
-              ? show({ filters: next })
-              : text.change(next.text, (draft) => show({ filters: { ...next, text: draft } }))
+          onChange={showFilters}
+          onTextChange={(next) =>
+            text.change(next, (draft) => showFilters((latest) => ({ ...latest, text: draft })))
           }
           showsText={showsText}
           categories={categories}
