@@ -173,4 +173,23 @@ describe('accountStore', () => {
     await late
     expect(store.getSnapshot()).toEqual({ status: 'signedOut' })
   })
+
+  it('signs a late Google sign-in back out when the shopper signed out meanwhile', async () => {
+    const { service, report } = fakeService()
+    let finish: (user: AccountUser) => void = () => undefined
+    vi.mocked(service.signInWithGoogle).mockReturnValue(
+      new Promise((resolve) => (finish = resolve)),
+    )
+    const store = createAccountStore(async () => service)
+
+    const late = store.signInWithGoogle()
+    await store.signOut()
+    // The popup finishes: Firebase is signed in again and says so before the promise resolves.
+    report(ANA)
+    finish(ANA)
+    await late
+
+    expect(service.signOutAccount).toHaveBeenCalledTimes(2)
+    expect(store.getSnapshot()).toEqual({ status: 'signedOut' })
+  })
 })

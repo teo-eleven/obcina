@@ -1,5 +1,5 @@
 import { ACCOUNT_TEXT, DISABLED_BUTTON, GOOGLE_ICON_SRC } from '../../constants'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { accountStore } from '../../stores'
 import { FormError } from './FormError'
 import { useAuthSubmit } from './useAuthSubmit'
@@ -13,11 +13,18 @@ export function GoogleSignIn({ onSignedIn }: GoogleSignInProps) {
   const [isOpening, setIsOpening] = useState(false)
   const { error, submit } = useAuthSubmit(() => accountStore.signInWithGoogle(), onSignedIn)
 
+  // `disabled` arrives with the next render; a second click in the same moment must not open a
+  // second popup (which would cancel the first).
+  const isBusy = useRef(false)
+
   async function signIn() {
+    if (isBusy.current) return
+    isBusy.current = true
     setIsOpening(true)
     try {
       await submit(undefined)
     } finally {
+      isBusy.current = false
       setIsOpening(false)
     }
   }

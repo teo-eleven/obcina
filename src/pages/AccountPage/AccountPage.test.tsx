@@ -169,4 +169,17 @@ describe('AccountPage', () => {
     await user.click(google)
     expect(await screen.findByText(AUTH_ERROR_TEXT['auth/popup-blocked'])).toBeInTheDocument()
   })
+
+  it('opens one Google window on a double click', async () => {
+    vi.mocked(services.signInWithGoogle).mockResolvedValue({ name: 'Ana', email: 'ana@gmail.com' })
+    renderPage()
+    const google = await screen.findByRole('button', { name: 'Continuă cu Google' })
+
+    // Native clicks in one go: React has no chance to render `disabled` in between.
+    google.click()
+    google.click()
+
+    expect(await screen.findByText('Bună, Ana!')).toBeInTheDocument()
+    expect(services.signInWithGoogle).toHaveBeenCalledTimes(1)
+  })
 })
