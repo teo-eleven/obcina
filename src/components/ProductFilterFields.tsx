@@ -10,7 +10,12 @@ import type { CategorySlug, PriceBand, ProductFilters } from '../types'
 
 interface ProductFilterFieldsProps {
   readonly filters: ProductFilters
-  readonly onChange: (filters: ProductFilters) => void
+  /**
+   * Gets a change to apply to the latest filters, not a whole new set: a second click before the
+   * list redraws must build on the first one, not on what this render shows.
+   */
+  readonly onChange: (change: (filters: ProductFilters) => ProductFilters) => void
+  readonly onTextChange: (text: string) => void
   /** Text search inside the list: on a shelf, where the header search would leave it. */
   readonly showsText: boolean
   /** The categories to offer; empty on a shelf, which is one category already. */
@@ -22,18 +27,21 @@ interface ProductFilterFieldsProps {
 export function ProductFilterFields({
   filters,
   onChange,
+  onTextChange,
   showsText,
   categories,
   priceBands,
 }: ProductFilterFieldsProps) {
   const id = useId()
-  const update = (changes: Partial<ProductFilters>) => onChange({ ...filters, ...changes })
+  const update = (changes: Partial<ProductFilters>) =>
+    onChange((latest) => ({ ...latest, ...changes }))
   const toggleCategory = (slug: CategorySlug) =>
-    update({
-      categories: filters.categories.includes(slug)
-        ? filters.categories.filter((chosen) => chosen !== slug)
-        : [...filters.categories, slug],
-    })
+    onChange((latest) => ({
+      ...latest,
+      categories: latest.categories.includes(slug)
+        ? latest.categories.filter((chosen) => chosen !== slug)
+        : [...latest.categories, slug],
+    }))
 
   return (
     <div className="flex flex-col gap-5">
@@ -48,7 +56,7 @@ export function ProductFilterFields({
             maxLength={SEARCH_MAX_LENGTH}
             value={filters.text}
             placeholder={FILTER_TEXT.textPlaceholder}
-            onChange={(event) => update({ text: event.target.value })}
+            onChange={(event) => onTextChange(event.target.value)}
             className="border-in-100 bg-crema-50 placeholder:text-lemn-600 focus:border-brad-700 w-full max-w-xs rounded-full border px-4 py-1.5"
           />
         </div>

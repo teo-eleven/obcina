@@ -138,6 +138,28 @@ describe('FilterableProductGrid', () => {
     expect(router.state.location.search).toBe('?q=miere&ordine=nume')
   })
 
+  it('keeps every change made before the list redraws', async () => {
+    const { router } = renderWithRouter(
+      [{ path: '/', element: <FilterableProductGrid products={SEED_PRODUCTS} showsCategories /> }],
+      '/',
+    )
+
+    // The router applies each URL change a moment later; a fast visitor (or a slow phone) can
+    // tick a second chip and pick an order in between, and none of it may undo the first tick.
+    // Native events, outside act(): React must not redraw between them, as in a real browser.
+    screen.getByRole('checkbox', { name: 'Miere' }).click()
+    screen.getByRole('checkbox', { name: 'Dulcețuri și gemuri' }).click()
+    const sort = screen.getByRole<HTMLSelectElement>('combobox', { name: 'Ordonează' })
+    sort.value = 'pret-descrescator'
+    sort.dispatchEvent(new Event('change', { bubbles: true }))
+
+    await waitFor(() =>
+      expect(router.state.location.search).toBe(
+        '?categorie=miere&categorie=dulceturi&ordine=pret-descrescator',
+      ),
+    )
+  })
+
   it('filters at each keystroke but writes the text to the URL only after a pause', async () => {
     const user = userEvent.setup()
     const { router } = renderWithRouter(
