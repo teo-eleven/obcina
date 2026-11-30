@@ -61,6 +61,7 @@ export const AUTH_ERROR_TEXT = {
   'auth/account-exists-with-different-credential':
     'Ai deja un cont cu acest email, creat cu parolă. Intră cu emailul și parola.',
   'auth/operation-not-allowed': 'Această metodă de autentificare nu e pornită încă.',
+  'auth/configuration-not-found': 'Această metodă de autentificare nu e pornită încă.',
   'auth/unauthorized-domain':
     'Autentificarea cu Google nu e permisă pe această adresă a magazinului.',
   'auth/network-request-failed':

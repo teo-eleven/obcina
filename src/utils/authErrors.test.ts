@@ -14,6 +14,13 @@ describe('authErrorMessage', () => {
     expect(new Set(wrong.map((code) => authErrorMessage({ code })))).toHaveProperty('size', 1)
   })
 
+  it('says sign-in is not set up yet when the project has no Auth configuration', () => {
+    // A project where Authentication was never started answers CONFIGURATION_NOT_FOUND.
+    expect(authErrorMessage({ code: 'auth/configuration-not-found' })).toBe(
+      AUTH_ERROR_TEXT['auth/operation-not-allowed'],
+    )
+  })
+
   it.each([
     ['an unknown code', { code: 'auth/quota-exceeded' }],
     ['a code inherited from the prototype', { code: 'toString' }],
