@@ -26,6 +26,8 @@ const PAGES = [
   { slug: 'produs', path: '/produs/miere-de-tei' },
   // F4: the search page, with filters and an order read from the URL.
   { slug: 'cautare', path: '/cautare?q=miere&stoc=da&ordine=pret-crescator' },
+  // F5: the account page (forms; Firebase Auth arrives with it).
+  { slug: 'cont', path: '/cont' },
 ]
 
 // Minimum category scores, 0–1. Performance rises to 0.9 at step 11.2.

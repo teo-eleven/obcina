@@ -1,0 +1,141 @@
+import { screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { ACCOUNT_FIELD_ERRORS, AUTH_ERROR_TEXT } from '../../constants'
+import { renderWithRouter } from '../../test/renderWithRouter'
+import type { AccountUser } from '../../types'
+import { AccountPage } from './AccountPage'
+
+// The app's account store loads services/ on demand; this fake stands in for Firebase Auth.
+const auth = vi.hoisted(() => ({
+  report: (_user: AccountUser | null) => undefined as void,
+  failNextWatch: true,
+}))
+vi.mock('../../services', () => ({
+  watchAccount: vi.fn((onChange: (user: AccountUser | null) => void) => {
+    if (auth.failNextWatch) {
+      auth.failNextWatch = false
+      throw new Error('Missing VITE_FIREBASE_PROJECT_ID')
+    }
+    auth.report = onChange
+    onChange(null)
+    return () => undefined
+  }),
+  signIn: vi.fn(),
+  signUp: vi.fn(),
+  signOutAccount: vi.fn(async () => undefined),
+}))
+const services = await import('../../services')
+
+function renderPage(path = '/cont') {
+  const user = userEvent.setup()
+  const { router } = renderWithRouter([{ path: '/cont', element: <AccountPage /> }], path)
+  return { user, router }
+}
+
+const PASSWORD = 'munte-2026'
+
+describe('AccountPage', () => {
+  // First on purpose: the app has one account store, and only its first load can fail here.
+  it('says when the account cannot be opened, and opens it on retry', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const { user } = renderPage()
+
+    await user.click(await screen.findByRole('button', { name: 'Încearcă din nou' }))
+
+    expect(await screen.findByRole('tab', { name: 'Intră' })).toBeInTheDocument()
+  })
+
+  beforeEach(() => {
+    auth.report(null)
+    vi.mocked(services.signIn).mockReset()
+    vi.mocked(services.signUp).mockReset()
+  })
+
+  it('opens on the sign-in tab and keeps the chosen tab in the URL', async () => {
+    const { user, router } = renderPage()
+    expect(screen.getByRole('heading', { level: 1, name: 'Contul meu' })).toBeInTheDocument()
+    expect(await screen.findByRole('tab', { name: 'Intră', selected: true })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('tab', { name: 'Cont nou' }))
+
+    expect(router.state.location.search).toBe('?fila=cont-nou')
+    expect(screen.getByLabelText('Confirmă parola')).toBeInTheDocument()
+  })
+
+  it('opens the sign-up tab from a link', async () => {
+    renderPage('/cont?fila=cont-nou')
+
+    expect(await screen.findByRole('tab', { name: 'Cont nou', selected: true })).toBeInTheDocument()
+  })
+
+  it('checks the sign-up form in Romanian before sending anything', async () => {
+    const { user } = renderPage('/cont?fila=cont-nou')
+    await user.click(await screen.findByRole('button', { name: 'Creează contul' }))
+
+    expect(screen.getByLabelText('Nume')).toHaveFocus()
+    expect(screen.getByLabelText('Nume')).toHaveAccessibleDescription(
+      ACCOUNT_FIELD_ERRORS.nameLength,
+    )
+
+    await user.type(screen.getByLabelText('Nume'), 'Ana')
+    await user.type(screen.getByLabelText('Email'), 'ana@exemplu.ro')
+    await user.type(screen.getByLabelText('Parolă'), PASSWORD)
+    await user.type(screen.getByLabelText('Confirmă parola'), 'munte-2025')
+    await user.click(screen.getByRole('button', { name: 'Creează contul' }))
+
+    expect(screen.getByLabelText('Confirmă parola')).toHaveAccessibleDescription(
+      ACCOUNT_FIELD_ERRORS.passwordMismatch,
+    )
+    expect(services.signUp).not.toHaveBeenCalled()
+  })
+
+  it('creates the account without sending the confirmation, then greets the shopper', async () => {
+    vi.mocked(services.signUp).mockResolvedValue({ name: 'Ana Pop', email: 'ana@exemplu.ro' })
+    const { user } = renderPage('/cont?fila=cont-nou')
+
+    await user.type(await screen.findByLabelText('Nume'), 'Ana Pop')
+    await user.type(screen.getByLabelText('Email'), 'ana@exemplu.ro')
+    await user.type(screen.getByLabelText('Parolă'), PASSWORD)
+    await user.type(screen.getByLabelText('Confirmă parola'), PASSWORD)
+    await user.click(screen.getByRole('button', { name: 'Creează contul' }))
+
+    expect(await screen.findByText('Bună, Ana Pop!')).toBeInTheDocument()
+    expect(services.signUp).toHaveBeenCalledWith({
+      name: 'Ana Pop',
+      email: 'ana@exemplu.ro',
+      password: PASSWORD,
+    })
+    expect(screen.getByRole('heading', { level: 1 })).toHaveFocus()
+  })
+
+  it('shows a translated reason when sign-in fails, and sends once on a double click', async () => {
+    let reject: (reason: unknown) => void = () => undefined
+    vi.mocked(services.signIn).mockReturnValue(new Promise((_, fail) => (reject = fail)))
+    const { user } = renderPage()
+
+    await user.type(await screen.findByLabelText('Email'), 'ana@exemplu.ro')
+    await user.type(screen.getByLabelText('Parolă'), 'gresit')
+    await user.dblClick(screen.getByRole('button', { name: 'Intră în cont' }))
+    expect(screen.getByRole('button', { name: 'Se verifică…' })).toBeDisabled()
+    reject({ code: 'auth/invalid-credential' })
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      AUTH_ERROR_TEXT['auth/invalid-credential'],
+    )
+    expect(services.signIn).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('button', { name: 'Intră în cont' })).toBeEnabled()
+  })
+
+  it('signs out back to the forms', async () => {
+    const { user } = renderPage()
+    auth.report({ name: null, email: 'ion@exemplu.ro' })
+
+    expect(await screen.findByText('Bună, ion!')).toBeInTheDocument()
+    expect(screen.getByText('Ești conectat cu ion@exemplu.ro.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Ieși din cont' }))
+
+    await waitFor(() => expect(screen.getByRole('tab', { name: 'Intră' })).toBeInTheDocument())
+    expect(screen.getByRole('heading', { level: 1 })).toHaveFocus()
+  })
+})

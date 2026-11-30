@@ -24,6 +24,11 @@ export const routes: RouteObject[] = [
         lazy: async () => (await import('./pages/SearchPage')).searchRoute,
       },
       {
+        // Lazy: forms, zod and React Hook Form; Firebase Auth comes with the account store.
+        path: 'cont',
+        lazy: async () => ({ Component: (await import('./pages/AccountPage')).AccountPage }),
+      },
+      {
         path: 'cos',
         lazy: async () => ({ Component: (await import('./pages/CartPage')).CartPage }),
       },
