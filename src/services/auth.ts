@@ -52,9 +52,19 @@ async function attempt<T>(action: string, run: () => Promise<T>): Promise<T> {
   }
 }
 
-/** Calls `onChange` now and whenever the shopper signs in or out. Returns the unsubscribe. */
-export function watchAccount(onChange: (user: AccountUser | null) => void): () => void {
-  return onAuthStateChanged(getAccountAuth(), (user) => onChange(user ? toAccountUser(user) : null))
+/**
+ * Calls `onChange` now and whenever the shopper signs in or out, `onError` if Firebase cannot
+ * tell (a broken persistence store). Returns the unsubscribe.
+ */
+export function watchAccount(
+  onChange: (user: AccountUser | null) => void,
+  onError: (error: unknown) => void,
+): () => void {
+  return onAuthStateChanged(
+    getAccountAuth(),
+    (user) => onChange(user ? toAccountUser(user) : null),
+    onError,
+  )
 }
 
 export function signIn({ email, password }: SignInDetails): Promise<AccountUser> {

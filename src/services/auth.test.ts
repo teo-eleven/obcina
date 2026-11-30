@@ -108,8 +108,14 @@ describe('auth service', () => {
     vi.stubEnv('VITE_USE_EMULATORS', 'true')
     const { firebaseAuth, service } = await load()
 
-    service.watchAccount(() => undefined)
-    service.watchAccount(() => undefined)
+    service.watchAccount(
+      () => undefined,
+      () => undefined,
+    )
+    service.watchAccount(
+      () => undefined,
+      () => undefined,
+    )
 
     expect(firebaseAuth.initializeAuth).toHaveBeenCalledTimes(1)
     expect(firebaseAuth.connectAuthEmulator).toHaveBeenCalledWith(
@@ -122,7 +128,10 @@ describe('auth service', () => {
   it('reports sign-in and sign-out as a plain shopper, or null', async () => {
     const { firebaseAuth, service } = await load()
     const seen: unknown[] = []
-    service.watchAccount((user) => seen.push(user))
+    service.watchAccount(
+      (user) => seen.push(user),
+      () => undefined,
+    )
     const [, listener] = vi.mocked(firebaseAuth.onAuthStateChanged).mock.calls[0] as unknown as [
       unknown,
       (user: unknown) => void,

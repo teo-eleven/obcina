@@ -7,16 +7,22 @@ const DETAILS = { email: 'ana@exemplu.ro', password: 'munte-2026' }
 
 function fakeService() {
   let report: (user: AccountUser | null) => void = () => undefined
+  let fail: (error: unknown) => void = () => undefined
   const service: AccountService = {
-    watchAccount: vi.fn((onChange) => {
+    watchAccount: vi.fn((onChange, onError) => {
       report = onChange
+      fail = onError
       return () => undefined
     }),
     signIn: vi.fn(async () => ANA),
     signUp: vi.fn(async (details) => ({ name: details.name, email: details.email })),
     signOutAccount: vi.fn(async () => undefined),
   }
-  return { service, report: (user: AccountUser | null) => report(user) }
+  return {
+    service,
+    report: (user: AccountUser | null) => report(user),
+    fail: (error: unknown) => fail(error),
+  }
 }
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
@@ -98,6 +104,51 @@ describe('accountStore', () => {
     await flush()
     expect(load).toHaveBeenCalledTimes(2)
     expect(service.watchAccount).toHaveBeenCalledTimes(1)
+    warn.mockRestore()
+  })
+
+  it('ignores a sign-in that finishes after the shopper signed out', async () => {
+    const { service } = fakeService()
+    let finish: (user: AccountUser) => void = () => undefined
+    vi.mocked(service.signIn).mockReturnValue(new Promise((resolve) => (finish = resolve)))
+    const store = createAccountStore(async () => service)
+
+    const signingIn = store.signIn(DETAILS)
+    await store.signOut()
+    finish(ANA)
+    await signingIn
+
+    expect(store.getSnapshot()).toEqual({ status: 'signedOut' })
+  })
+
+  it('greets a new account by the name typed, before Firebase has saved it', async () => {
+    const { service, report } = fakeService()
+    vi.mocked(service.signUp).mockImplementation(async (details) => {
+      // Firebase reports the new account (no name yet) before signUp resolves.
+      report({ name: null, email: details.email })
+      expect(store.getSnapshot()).toEqual({
+        status: 'signedIn',
+        user: { name: 'Ion', email: details.email },
+      })
+      return { name: details.name, email: details.email }
+    })
+    const store = createAccountStore(async () => service)
+
+    await store.signUp({ ...DETAILS, name: 'Ion' })
+
+    expect(service.signUp).toHaveBeenCalled()
+  })
+
+  it('shows an error when Firebase cannot follow the shopper', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const { service, fail } = fakeService()
+    const store = createAccountStore(async () => service)
+    store.start()
+    await flush()
+
+    fail({ code: 'auth/internal-error' })
+
+    expect(store.getSnapshot()).toEqual({ status: 'error' })
     warn.mockRestore()
   })
 })

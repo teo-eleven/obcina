@@ -3,7 +3,10 @@ import { maskSecrets } from '../utils'
 
 /** The part of services/auth the store uses; tests pass a fake. */
 export interface AccountService {
-  watchAccount(onChange: (user: AccountUser | null) => void): () => void
+  watchAccount(
+    onChange: (user: AccountUser | null) => void,
+    onError: (error: unknown) => void,
+  ): () => void
   signIn(details: SignInDetails): Promise<AccountUser>
   signUp(details: SignUpDetails): Promise<AccountUser>
   signOutAccount(): Promise<void>
@@ -27,6 +30,10 @@ export function createAccountStore(load: () => Promise<AccountService>): Account
   const listeners = new Set<() => void>()
   let state: AccountState = IDLE
   let service: Promise<AccountService> | undefined
+  // Bumped on sign-out: a sign-in or sign-up still on its way must not sign the shopper back in.
+  let session = 0
+  // The name typed at sign-up, until Firebase has saved it on the new account.
+  let pendingName: { readonly email: string; readonly name: string } | null = null
 
   function set(next: AccountState): void {
     state = next
@@ -37,16 +44,28 @@ export function createAccountStore(load: () => Promise<AccountService>): Account
     if (!user) return set({ status: 'signedOut' })
     // Right after sign-up Firebase reports the new account before its name is saved; keep the name.
     const known = state.status === 'signedIn' ? state.user : null
-    const name = user.name ?? (known?.email === user.email ? known.name : null)
+    const typed = pendingName?.email === user.email ? pendingName.name : null
+    const name = user.name ?? typed ?? (known?.email === user.email ? known.name : null)
     set({ status: 'signedIn', user: { ...user, name } })
   }
 
   function ready(): Promise<AccountService> {
     service ??= load().then((loaded) => {
-      loaded.watchAccount(showUser)
+      loaded.watchAccount(showUser, failed)
       return loaded
     })
     return service
+  }
+
+  function failed(error: unknown): void {
+    console.warn('Could not follow the account:', maskSecrets(error))
+    set({ status: 'error' })
+  }
+
+  /** Shows the result of a sign-in or sign-up, unless the shopper signed out meanwhile. */
+  async function settle(started: number, request: Promise<AccountUser>): Promise<void> {
+    const user = await request
+    if (started === session) showUser(user)
   }
 
   function start(): void {
@@ -68,12 +87,20 @@ export function createAccountStore(load: () => Promise<AccountService>): Account
     },
     start,
     async signIn(details) {
-      showUser(await (await ready()).signIn(details))
+      const started = session
+      await settle(started, (await ready()).signIn(details))
     },
     async signUp(details) {
-      showUser(await (await ready()).signUp(details))
+      const started = session
+      pendingName = { email: details.email, name: details.name }
+      try {
+        await settle(started, (await ready()).signUp(details))
+      } finally {
+        pendingName = null
+      }
     },
     async signOut() {
+      session += 1
       await (await ready()).signOutAccount()
       showUser(null)
     },
