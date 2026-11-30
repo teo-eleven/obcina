@@ -21,6 +21,9 @@ export const ACCOUNT_TEXT = {
   signUp: 'Creează contul',
   signingUp: 'Se creează contul…',
   signOut: 'Ieși din cont',
+  google: 'Continuă cu Google',
+  googleOpening: 'Se deschide Google…',
+  or: 'sau',
   signedInAs: (name: string) => `Bună, ${name}!`,
   signedInEmail: (email: string) => `Ești conectat cu ${email}.`,
   checking: 'Se verifică contul…',
@@ -53,6 +56,13 @@ export const AUTH_ERROR_TEXT = {
   'auth/user-not-found': 'Email sau parolă greșită.',
   'auth/user-disabled': 'Acest cont a fost dezactivat.',
   'auth/too-many-requests': 'Prea multe încercări. Așteaptă puțin și încearcă din nou.',
+  'auth/popup-blocked':
+    'Browserul a blocat fereastra Google. Permite ferestrele pop-up pentru acest site și încearcă din nou.',
+  'auth/account-exists-with-different-credential':
+    'Ai deja un cont cu acest email, creat cu parolă. Intră cu emailul și parola.',
+  'auth/operation-not-allowed': 'Această metodă de autentificare nu e pornită încă.',
+  'auth/unauthorized-domain':
+    'Autentificarea cu Google nu e permisă pe această adresă a magazinului.',
   'auth/network-request-failed':
     'Nu am putut ajunge la server. Verifică conexiunea și încearcă din nou.',
   unknown: 'Ceva n-a mers. Încearcă din nou.',

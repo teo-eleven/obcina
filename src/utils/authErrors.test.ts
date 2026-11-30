@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { AUTH_ERROR_TEXT } from '../constants'
-import { authErrorCode, authErrorMessage } from './authErrors'
+import { authErrorCode, authErrorMessage, isCancelledSignIn } from './authErrors'
 
 describe('authErrorMessage', () => {
   it('translates a known Firebase code', () => {
@@ -22,6 +22,13 @@ describe('authErrorMessage', () => {
     ['a numeric code', { code: 42 }],
   ])('falls back to a generic message for %s', (_label, error) => {
     expect(authErrorMessage(error)).toBe(AUTH_ERROR_TEXT.unknown)
+  })
+
+  it('tells a closed Google window from a real failure', () => {
+    expect(isCancelledSignIn({ code: 'auth/popup-closed-by-user' })).toBe(true)
+    expect(isCancelledSignIn({ code: 'auth/cancelled-popup-request' })).toBe(true)
+    expect(isCancelledSignIn({ code: 'auth/popup-blocked' })).toBe(false)
+    expect(isCancelledSignIn(null)).toBe(false)
   })
 
   it('reads the code only when it is a string', () => {

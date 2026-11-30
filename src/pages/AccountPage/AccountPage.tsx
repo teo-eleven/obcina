@@ -5,6 +5,7 @@ import { useAccount } from '../../hooks'
 import { accountStore } from '../../stores'
 import { AccountSummary } from './AccountSummary'
 import { AccountTabs } from './AccountTabs'
+import { GoogleSignIn } from './GoogleSignIn'
 
 /** `/cont`: sign in or create an account; once signed in, who you are and a way out. */
 export function AccountPage() {
@@ -25,16 +26,28 @@ export function AccountPage() {
       >
         {ACCOUNT_TEXT.title}
       </h1>
-      {(state.status === 'idle' || state.status === 'loading') && (
-        <output className="block">{ACCOUNT_TEXT.checking}</output>
-      )}
-      {state.status === 'error' && (
-        <LoadError message={ACCOUNT_TEXT.loadError} onRetry={() => accountStore.start()} />
-      )}
-      {state.status === 'signedOut' && <AccountTabs onSignedIn={focusHeading} />}
-      {state.status === 'signedIn' && (
-        <AccountSummary user={state.user} onSignedOut={focusHeading} />
-      )}
+      {/* The forms' height is kept from the start: "checking" turning into the forms must not push
+          the footer down (layout shift, Lighthouse CLS). */}
+      <div className="min-h-[26rem]">
+        {(state.status === 'idle' || state.status === 'loading') && (
+          <output className="block">{ACCOUNT_TEXT.checking}</output>
+        )}
+        {state.status === 'error' && (
+          <LoadError message={ACCOUNT_TEXT.loadError} onRetry={() => accountStore.start()} />
+        )}
+        {state.status === 'signedOut' && (
+          <div className="flex flex-col gap-6">
+            <GoogleSignIn onSignedIn={focusHeading} />
+            <p className="text-lemn-600 flex items-center gap-3 text-sm before:h-px before:flex-1 before:bg-current after:h-px after:flex-1 after:bg-current">
+              {ACCOUNT_TEXT.or}
+            </p>
+            <AccountTabs onSignedIn={focusHeading} />
+          </div>
+        )}
+        {state.status === 'signedIn' && (
+          <AccountSummary user={state.user} onSignedOut={focusHeading} />
+        )}
+      </div>
     </div>
   )
 }

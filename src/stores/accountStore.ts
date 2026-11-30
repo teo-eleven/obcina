@@ -9,6 +9,7 @@ export interface AccountService {
   ): () => void
   signIn(details: SignInDetails): Promise<AccountUser>
   signUp(details: SignUpDetails): Promise<AccountUser>
+  signInWithGoogle(): Promise<AccountUser>
   signOutAccount(): Promise<void>
 }
 
@@ -20,6 +21,7 @@ export interface AccountStore {
   /** These throw the service's error (a Firebase code) for the form to translate. */
   signIn(details: SignInDetails): Promise<void>
   signUp(details: SignUpDetails): Promise<void>
+  signInWithGoogle(): Promise<void>
   signOut(): Promise<void>
 }
 
@@ -98,6 +100,10 @@ export function createAccountStore(load: () => Promise<AccountService>): Account
       } finally {
         pendingName = null
       }
+    },
+    async signInWithGoogle() {
+      const started = session
+      await settle(started, (await ready()).signInWithGoogle())
     },
     async signOut() {
       session += 1

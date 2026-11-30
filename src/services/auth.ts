@@ -1,11 +1,14 @@
 import {
   browserLocalPersistence,
+  browserPopupRedirectResolver,
+  GoogleAuthProvider,
   connectAuthEmulator,
   createUserWithEmailAndPassword,
   indexedDBLocalPersistence,
   initializeAuth,
   onAuthStateChanged,
   signInWithEmailAndPassword,
+  signInWithPopup,
   signOut,
   updateProfile,
   type Auth,
@@ -13,14 +16,17 @@ import {
 } from 'firebase/auth'
 import { AUTH_EMULATOR_PORT, EMULATOR_HOST } from '../constants'
 import type { AccountUser, SignInDetails, SignUpDetails } from '../types'
-import { authErrorCode, maskSecrets } from '../utils'
+import { authErrorCode, isCancelledSignIn, maskSecrets } from '../utils'
 import { getFirebaseApp } from './firebase'
 import { usesEmulators } from './firebaseConfig'
 
 let auth: Auth | undefined
 
-// initializeAuth instead of getAuth: no popup/redirect resolver is bundled until Google sign-in
-// needs it (5.2). The shopper stays signed in across visits (IndexedDB, else localStorage).
+// initializeAuth with only what the shop uses: the shopper stays signed in across visits (IndexedDB,
+// else localStorage). No popup resolver here: set at init, Firebase loads Google's script on every
+// page for Safari and phone visitors; signInWithGoogle passes it to the popup instead, so nothing
+// comes from Google before the button is pressed. Trade-off: on a slow line Safari may block that
+// first popup; the shopper is told to try again, and the second click opens at once.
 function getAccountAuth(): Auth {
   if (auth) return auth
   const created = initializeAuth(getFirebaseApp(), {
@@ -47,7 +53,8 @@ async function attempt<T>(action: string, run: () => Promise<T>): Promise<T> {
   try {
     return await run()
   } catch (error) {
-    logFailure(action, error)
+    // A closed Google window is the shopper's choice, not a failure worth a log line.
+    if (!isCancelledSignIn(error)) logFailure(action, error)
     throw error
   }
 }
@@ -85,6 +92,19 @@ export function signUp({ name, email, password }: SignUpDetails): Promise<Accoun
       logFailure('save the name', error)
       return toAccountUser(user)
     }
+  })
+}
+
+/**
+ * Signs in (or creates the account) with Google, in a popup: a redirect would leave the shop and
+ * needs the auth domain on the shop's own domain. The shopper always picks the account.
+ */
+export function signInWithGoogle(): Promise<AccountUser> {
+  return attempt('sign in with Google', async () => {
+    const provider = new GoogleAuthProvider()
+    provider.setCustomParameters({ prompt: 'select_account' })
+    const { user } = await signInWithPopup(getAccountAuth(), provider, browserPopupRedirectResolver)
+    return toAccountUser(user)
   })
 }
 

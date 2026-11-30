@@ -23,6 +23,7 @@ vi.mock('../../services', () => ({
   }),
   signIn: vi.fn(),
   signUp: vi.fn(),
+  signInWithGoogle: vi.fn(),
   signOutAccount: vi.fn(async () => undefined),
 }))
 const services = await import('../../services')
@@ -50,6 +51,7 @@ describe('AccountPage', () => {
     auth.report(null)
     vi.mocked(services.signIn).mockReset()
     vi.mocked(services.signUp).mockReset()
+    vi.mocked(services.signInWithGoogle).mockReset()
   })
 
   it('opens on the sign-in tab and keeps the chosen tab in the URL', async () => {
@@ -120,8 +122,9 @@ describe('AccountPage', () => {
     expect(screen.getByRole('button', { name: 'Se verifică…' })).toBeDisabled()
     reject({ code: 'auth/invalid-credential' })
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      AUTH_ERROR_TEXT['auth/invalid-credential'],
+    expect(await screen.findByText(AUTH_ERROR_TEXT['auth/invalid-credential'])).toHaveAttribute(
+      'role',
+      'alert',
     )
     expect(services.signIn).toHaveBeenCalledTimes(1)
     expect(screen.getByRole('button', { name: 'Intră în cont' })).toBeEnabled()
@@ -137,5 +140,33 @@ describe('AccountPage', () => {
 
     await waitFor(() => expect(screen.getByRole('tab', { name: 'Intră' })).toBeInTheDocument())
     expect(screen.getByRole('heading', { level: 1 })).toHaveFocus()
+  })
+
+  it('signs in with Google from either tab', async () => {
+    vi.mocked(services.signInWithGoogle).mockResolvedValue({
+      name: 'Ana Pop',
+      email: 'ana@gmail.com',
+    })
+    const { user } = renderPage('/cont?fila=cont-nou')
+
+    await user.click(await screen.findByRole('button', { name: 'Continuă cu Google' }))
+
+    expect(await screen.findByText('Bună, Ana Pop!')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1 })).toHaveFocus()
+  })
+
+  it('says nothing when the shopper closes the Google window, and explains a blocked one', async () => {
+    vi.mocked(services.signInWithGoogle)
+      .mockRejectedValueOnce({ code: 'auth/popup-closed-by-user' })
+      .mockRejectedValueOnce({ code: 'auth/popup-blocked' })
+    const { user } = renderPage()
+    const google = await screen.findByRole('button', { name: 'Continuă cu Google' })
+
+    await user.click(google)
+    await waitFor(() => expect(google).toBeEnabled())
+    expect(screen.getAllByRole('alert').map((alert) => alert.textContent)).toEqual(['', ''])
+
+    await user.click(google)
+    expect(await screen.findByText(AUTH_ERROR_TEXT['auth/popup-blocked'])).toBeInTheDocument()
   })
 })
