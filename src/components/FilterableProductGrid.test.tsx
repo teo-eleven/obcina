@@ -1,7 +1,8 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
+import { TEXT_SAVE_DELAY_MS } from '../constants'
 import { SEED_PRODUCTS } from '../constants/seedProducts'
 import { renderWithRouter } from '../test/renderWithRouter'
 import type { Product } from '../types'
@@ -158,6 +159,35 @@ describe('FilterableProductGrid', () => {
         '?categorie=miere&categorie=dulceturi&ordine=pret-descrescator',
       ),
     )
+  })
+
+  it('lets a URL from elsewhere win over a write still on its way', async () => {
+    const user = userEvent.setup()
+    const { router } = renderWithRouter(
+      [{ path: '/', element: <FilterableProductGrid products={SEED_PRODUCTS} showsCategories /> }],
+      '/',
+    )
+
+    screen.getByRole('checkbox', { name: 'Miere' }).click()
+    await act(() => router.navigate('/?ordine=nume'))
+    await user.click(screen.getByRole('checkbox', { name: 'Dulcețuri și gemuri' }))
+
+    expect(router.state.location.search).toBe('?categorie=dulceturi&ordine=nume')
+  })
+
+  it('does not save the text typed on one shelf onto the next one', async () => {
+    const user = userEvent.setup()
+    const { router } = renderWithRouter(
+      [{ path: '/:shelf', element: <FilterableProductGrid products={SEED_PRODUCTS} showsText /> }],
+      '/miere',
+    )
+
+    await user.type(screen.getByRole('searchbox', { name: 'Caută pe raft' }), 'tei')
+    await act(() => router.navigate('/ceaiuri'))
+    await act(() => new Promise((resolve) => setTimeout(resolve, TEXT_SAVE_DELAY_MS * 2)))
+
+    expect(router.state.location.search).toBe('')
+    expect(screen.getByRole('searchbox', { name: 'Caută pe raft' })).toHaveValue('')
   })
 
   it('filters at each keystroke but writes the text to the URL only after a pause', async () => {

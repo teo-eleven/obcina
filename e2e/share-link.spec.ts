@@ -31,7 +31,7 @@ test('searches, filters and sorts, and the copied link reopens the same list', a
   await expect(page.getByRole('checkbox', { name: 'Miere' })).toBeChecked()
   await page.getByRole('combobox', { name: 'Ordonează' }).selectOption('pret-descrescator')
 
-  await expect(page).toHaveURL(/categorie=.*ordine=pret-descrescator/)
+  await expect(page).toHaveURL(/categorie=miere&categorie=dulceturi&ordine=pret-descrescator/)
   const shown = await productNames(page)
   expect(shown[0]).toBe('Miere de mană de brad')
   expect(shown).not.toContain('Zacuscă de vinete')

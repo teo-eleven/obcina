@@ -6,8 +6,8 @@ import {
   TEXT_SAVE_DELAY_MS,
   toSortId,
 } from '../constants'
-import { useId, useLayoutEffect, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { useId, useRef, useState } from 'react'
+import { useLocation, useSearchParams } from 'react-router'
 import { useDraftText } from '../hooks'
 import type { Product, ProductFilters } from '../types'
 import {
@@ -55,22 +55,29 @@ export function FilterableProductGrid({
   const sortId = listState.sortId
   const filters = keepOffered(listState.filters, { categories, priceBands })
   // The field follows each keystroke; the URL gets the text after a pause in typing.
-  const text = useDraftText(filters.text, TEXT_SAVE_DELAY_MS)
+  const text = useDraftText(filters.text, TEXT_SAVE_DELAY_MS, useLocation().pathname)
   const textFilters = { ...filters, text: showsText ? text.draft : '' }
   // The router shows a new URL a moment after it is written. Until then, the next change builds on
-  // the state written last, not on this render's: two quick clicks keep both.
-  const written = useRef<{ readonly state: ListState; readonly search: string } | null>(null)
-  useLayoutEffect(() => {
-    if (written.current?.search === params.toString()) written.current = null
-  }, [params])
+  // the state written last, not on this render's: two quick clicks keep both. The writes are kept
+  // only while the URL shown is one of them: a URL from elsewhere (a new search, Back) wins.
+  const written = useRef<{ readonly state: ListState; readonly searches: readonly string[] }>(null)
   // In place: Back leaves the list instead of undoing one filter at a time. Every write carries the
   // current draft, so a pending text save is no longer needed.
   function show(change: (state: ListState) => ListState) {
     text.cancel()
-    const latest = written.current?.state ?? { filters, sortId }
+    const shownSearch = params.toString()
+    const pending = written.current
+    const isBehind =
+      pending !== null &&
+      pending.searches.includes(shownSearch) &&
+      pending.searches.at(-1) !== shownSearch
+    const latest = isBehind ? pending.state : { filters, sortId }
     const state = change({ ...latest, filters: { ...latest.filters, text: textFilters.text } })
     const next = writeListState(params, state)
-    written.current = { state, search: next.toString() }
+    written.current = {
+      state,
+      searches: [...(isBehind ? pending.searches : [shownSearch]), next.toString()],
+    }
     setParams(next, { replace: true })
   }
   const showFilters = (change: (filters: ProductFilters) => ProductFilters) =>
