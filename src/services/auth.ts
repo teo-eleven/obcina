@@ -23,14 +23,15 @@ import { usesEmulators } from './firebaseConfig'
 let auth: Auth | undefined
 
 // initializeAuth with only what the shop uses: the shopper stays signed in across visits (IndexedDB,
-// else localStorage). No popup resolver here: set at init, Firebase loads Google's script on every
-// page for Safari and phone visitors; signInWithGoogle passes it to the popup instead, so nothing
-// comes from Google before the button is pressed. Trade-off: on a slow line Safari may block that
-// first popup; the shopper is told to try again, and the second click opens at once.
+// else localStorage), and the Google popup. The popup resolver is set here on purpose: on Safari and
+// phones Firebase then loads its helper ahead of the click (the account store starts when the page
+// is idle). Loaded after the click instead, it arrived too late and Safari blocked the popup as not
+// opened by the shopper. Other browsers still load it only when the button is pressed.
 function getAccountAuth(): Auth {
   if (auth) return auth
   const created = initializeAuth(getFirebaseApp(), {
     persistence: [indexedDBLocalPersistence, browserLocalPersistence],
+    popupRedirectResolver: browserPopupRedirectResolver,
   })
   if (usesEmulators(import.meta.env)) {
     connectAuthEmulator(created, `http://${EMULATOR_HOST}:${AUTH_EMULATOR_PORT}`, {
@@ -103,7 +104,7 @@ export function signInWithGoogle(): Promise<AccountUser> {
   return attempt('sign in with Google', async () => {
     const provider = new GoogleAuthProvider()
     provider.setCustomParameters({ prompt: 'select_account' })
-    const { user } = await signInWithPopup(getAccountAuth(), provider, browserPopupRedirectResolver)
+    const { user } = await signInWithPopup(getAccountAuth(), provider)
     return toAccountUser(user)
   })
 }

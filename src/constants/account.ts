@@ -23,3 +23,6 @@ export const AUTH_CANCELLED_CODES: readonly string[] = [
 ]
 
 export const GOOGLE_ICON_SRC = '/icons/google.svg'
+
+/** The account starts once the first images are in, or after this long at most. */
+export const ACCOUNT_START_IMAGE_WAIT_MS = 3000

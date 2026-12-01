@@ -33,10 +33,12 @@ export default defineConfig({
     { name: 'mobile-chromium', use: { ...devices['Pixel 7'] } },
     { name: 'mobile-webkit', use: { ...devices['iPhone 14'] } },
   ],
-  // Started in order: the emulator first, because the second command seeds it before building.
+  // Started in order: the emulators first, because the second command seeds Firestore before
+  // building. Auth runs too: on Safari and phones Firebase loads its popup helper from it on every
+  // page, ahead of a Google sign-in.
   webServer: [
     {
-      command: 'npx firebase emulators:start --only firestore --project demo-obcina',
+      command: 'npx firebase emulators:start --only firestore,auth --project demo-obcina',
       cwd: '..',
       url: FIRESTORE_EMULATOR_URL,
       // Locally an emulator you already started (npm run emulators) is fine; it gets reseeded.

@@ -163,13 +163,15 @@ describe('auth service', () => {
       name: 'Ana Pop',
       email: 'ana@gmail.com',
     })
-    const [usedAuth, provider, resolver] = vi.mocked(firebaseAuth.signInWithPopup).mock.calls[0]!
+    const [usedAuth, provider] = vi.mocked(firebaseAuth.signInWithPopup).mock.calls[0]!
     expect(usedAuth).toBe(fakeAuth)
     expect(provider).toMatchObject({ params: { prompt: 'select_account' } })
-    expect(resolver).toBe('popup-resolver')
-    // Given to the popup only: set on initializeAuth, it would load Google's script on every page.
-    expect(vi.mocked(firebaseAuth.initializeAuth).mock.calls[0]?.[1]).not.toHaveProperty(
+    // Set at init: Safari and phones then load the popup helper ahead of the click. Loaded after
+    // the click instead, it arrives too late and Safari blocks the window as not opened by the
+    // shopper.
+    expect(vi.mocked(firebaseAuth.initializeAuth).mock.calls[0]?.[1]).toHaveProperty(
       'popupRedirectResolver',
+      'popup-resolver',
     )
   })
 
