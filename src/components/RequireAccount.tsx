@@ -24,7 +24,8 @@ export function RequireAccount() {
   }
   if (state.status === 'signedIn') {
     // Keyed by account: if another account signs in (in another tab), nothing of the previous
-    // shopper's data stays on screen.
+    // shopper's data stays on screen. The email identifies it: the shop only has email/password and
+    // Google accounts, which always have one.
     return <Outlet key={state.user.email ?? ''} />
   }
   if (state.status === 'error') {
