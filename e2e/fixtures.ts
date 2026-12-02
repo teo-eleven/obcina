@@ -105,3 +105,18 @@ export async function nextFrames(page: Page): Promise<void> {
       ),
   )
 }
+
+/*
+ * Resolves once the app has saved the cart to the signed-in account (the Firestore commit of
+ * users/<uid>/cart/current, PLAN 5.4). Start waiting before the action that triggers it. A test that
+ * reloads or leaves the page right after signing in waits for this first: WebKit reports a request
+ * cut off by unloading as an error.
+ */
+export function accountCartSaved(page: Page): Promise<unknown> {
+  return page.waitForResponse(
+    (response) =>
+      response.url().includes('/documents:commit') &&
+      (response.request().postData() ?? '').includes('/cart/current') &&
+      response.ok(),
+  )
+}

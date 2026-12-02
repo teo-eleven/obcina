@@ -5,7 +5,7 @@ import { RouterProvider } from 'react-router/dom'
 import './styles/index.css'
 import { ACCOUNT_START_IMAGE_WAIT_MS } from './constants'
 import { routes } from './routes'
-import { accountStore } from './stores'
+import { accountStore, cartSync } from './stores'
 
 const rootElement = document.getElementById('root')
 if (!rootElement) {
@@ -13,6 +13,8 @@ if (!rootElement) {
 }
 
 const router = createBrowserRouter(routes)
+// Only a subscription for now: the account cart loads once the account says someone is signed in.
+cartSync.start()
 
 createRoot(rootElement).render(
   <StrictMode>

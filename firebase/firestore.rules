@@ -21,6 +21,18 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // The shopper's cart, kept with the account (5.4): only `current`, only by its owner. Rules can't
+    // check each line, so the shape is bounded here and every read is validated in the app
+    // (parseCart); prices are never stored and are computed on the server at checkout.
+    match /users/{uid}/cart/{cartId} {
+      allow read, delete: if isOwner(uid) && cartId == 'current';
+      allow create, update: if isOwner(uid) && cartId == 'current'
+        && request.resource.data.keys().hasOnly(['lines', 'updatedAt'])
+        && request.resource.data.lines is list
+        && request.resource.data.lines.size() <= 50
+        && request.resource.data.updatedAt == request.time;
+    }
+
     // Orders are written only by server code (Admin SDK). A shopper reads only orders carrying their
     // uid; a list must ask for exactly that (where uid == their uid), or it is refused as a whole.
     match /orders/{orderId} {
