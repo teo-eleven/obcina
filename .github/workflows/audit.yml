@@ -2,7 +2,8 @@ name: Dependency audit
 
 # Daily audit of every dependency, dev tooling included (ADR 0010). Advisories are published every
 # day, so blocking pull requests on dev tooling failed unrelated work; pull requests now block only
-# on production dependencies (ci.yml). A finding here opens, or refreshes, one issue.
+# on production dependencies (ci.yml). A finding here opens, or refreshes, one issue; a clean run
+# closes it, so no stale audit issue stays open.
 # No secrets and no pull_request_target here, ever.
 
 on:
@@ -68,3 +69,13 @@ jobs:
             gh issue create --title "$ISSUE_TITLE" --body-file body.md
           fi
           exit 1
+
+      - name: Close the issue once the audit is clean
+        if: steps.audit.outputs.failed == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          number=$(gh issue list --state open --search "\"$ISSUE_TITLE\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$number" ]; then
+            gh issue close "$number" --comment "The audit passed on $(date -u +%F) ([run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)): nothing in production, nothing high or critical anywhere."
+          fi

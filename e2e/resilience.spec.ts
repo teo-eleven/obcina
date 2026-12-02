@@ -121,8 +121,16 @@ test.describe('network trouble', () => {
       page,
       context,
     }) => {
+      // The account service downloads in the background once the page settles (main.tsx). Cut
+      // off before it arrives (a slow CI runner), only that download fails: wait for it, so this
+      // test stays about navigating offline.
+      const accountService = page.waitForResponse((r) =>
+        /\/assets\/services-[^/]+\.js$/.test(r.url()),
+      )
       await page.goto('/nu-exista')
       await expectSinglePage(page)
+      await accountService
+      await page.waitForLoadState('networkidle')
 
       await context.setOffline(true)
       await page.getByRole('link', { name: 'Înapoi în cămară' }).click()
