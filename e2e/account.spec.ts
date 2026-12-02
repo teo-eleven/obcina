@@ -1,28 +1,10 @@
-import { accountCartSaved, expect, test } from './fixtures'
-import type { Page } from '@playwright/test'
+import { accountCartSaved, expect, signUp, test } from './fixtures'
 
 /*
  * Against the Auth and Firestore emulators. Needs a real browser: Firebase Auth keeps the session in
  * IndexedDB, Firestore Lite must send its token to the rules, and only real layout shows overflow.
  * The redirect logic itself is unit-tested (RequireAccount, AccountPage, safeReturnPath).
  */
-
-const PASSWORD = 'parola-de-test-1'
-const uniqueEmail = () => `e2e-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@obcina.test`
-
-async function signUp(page: Page, name: string) {
-  await page.getByRole('tab', { name: 'Cont nou' }).click()
-  // By name: while the tabs switch, the sign-in panel can still be in the page for a moment.
-  const form = page.getByRole('tabpanel', { name: 'Cont nou' })
-  await form.getByLabel('Nume', { exact: true }).fill(name)
-  await form.getByLabel('Email', { exact: true }).fill(uniqueEmail())
-  await form.getByLabel('Parolă', { exact: true }).fill(PASSWORD)
-  await form.getByLabel('Confirmă parola', { exact: true }).fill(PASSWORD)
-  // Signing up also saves the cart to the new account (5.4); every test lets that finish.
-  const saved = accountCartSaved(page)
-  await form.getByRole('button', { name: 'Creează contul' }).click()
-  await saved
-}
 
 test('sends a signed-out shopper to sign in, then back to checkout and its own data', async ({
   page,

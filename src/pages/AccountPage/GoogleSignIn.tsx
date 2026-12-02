@@ -1,7 +1,7 @@
 import { ACCOUNT_TEXT, DISABLED_BUTTON, GOOGLE_ICON_SRC } from '../../constants'
 import { useRef, useState } from 'react'
 import { accountStore } from '../../stores'
-import { FormError } from './FormError'
+import { FormError } from '../../components'
 import { useAuthSubmit } from './useAuthSubmit'
 
 interface GoogleSignInProps {

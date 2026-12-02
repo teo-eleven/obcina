@@ -120,3 +120,23 @@ export function accountCartSaved(page: Page): Promise<unknown> {
       response.ok(),
   )
 }
+
+const E2E_PASSWORD = 'parola-de-test-1'
+const uniqueEmail = () => `e2e-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@obcina.test`
+
+/*
+ * Creates a new account on the Auth emulator from /cont (already open) and waits until its cart is
+ * saved (5.4), so the test may reload or leave right after. A fresh email each time.
+ */
+export async function signUp(page: Page, name: string): Promise<void> {
+  await page.getByRole('tab', { name: 'Cont nou' }).click()
+  // By name: while the tabs switch, the sign-in panel can still be in the page for a moment.
+  const form = page.getByRole('tabpanel', { name: 'Cont nou' })
+  await form.getByLabel('Nume', { exact: true }).fill(name)
+  await form.getByLabel('Email', { exact: true }).fill(uniqueEmail())
+  await form.getByLabel('Parolă', { exact: true }).fill(E2E_PASSWORD)
+  await form.getByLabel('Confirmă parola', { exact: true }).fill(E2E_PASSWORD)
+  const saved = accountCartSaved(page)
+  await form.getByRole('button', { name: 'Creează contul' }).click()
+  await saved
+}

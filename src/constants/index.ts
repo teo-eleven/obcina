@@ -1,5 +1,7 @@
 // The seed catalogue is left out on purpose: it is imported by its own path and never ships.
 export * from './account'
+export * from './address'
+export * from './addressText'
 export * from './accountText'
 export * from './cart'
 export * from './cartText'

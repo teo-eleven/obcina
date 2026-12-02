@@ -1,51 +1,154 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { CHECKOUT_TEXT } from '../../constants'
+import { ADDRESS_FIELD_ERRORS, ADDRESS_TEXT, CHECKOUT_TEXT } from '../../constants'
 import { renderWithRouter } from '../../test/renderWithRouter'
+import type { SavedAddress } from '../../types'
 import { CheckoutPage } from './CheckoutPage'
 
-vi.mock('../../services', () => ({ fetchSavedAddresses: vi.fn() }))
-const { fetchSavedAddresses } = await import('../../services')
+vi.mock('../../services', () => ({
+  fetchSavedAddresses: vi.fn(),
+  addAddress: vi.fn(async () => undefined),
+  updateAddress: vi.fn(async () => undefined),
+  deleteAddress: vi.fn(async () => undefined),
+}))
+const services = await import('../../services')
 
-const renderPage = () =>
+const ana: SavedAddress = {
+  id: '1',
+  name: 'Ana Pop',
+  phone: '0722123456',
+  street: 'Str. Bradului 3',
+  city: 'Vama',
+  county: 'Suceava',
+  postalCode: '727610',
+}
+
+function renderPage(saved: readonly SavedAddress[] = [ana]) {
+  vi.mocked(services.fetchSavedAddresses).mockResolvedValue([...saved])
+  const user = userEvent.setup()
   renderWithRouter([{ path: '/comanda', element: <CheckoutPage /> }], '/comanda')
+  return user
+}
 
-describe('CheckoutPage', () => {
+async function fillAddress(user: ReturnType<typeof userEvent.setup>) {
+  await user.type(screen.getByLabelText(ADDRESS_TEXT.name), 'Ion Rusu')
+  await user.type(screen.getByLabelText(ADDRESS_TEXT.phone), '+40 744 555 666')
+  await user.type(screen.getByLabelText(ADDRESS_TEXT.street), 'Calea Bucovinei 12')
+  await user.type(screen.getByLabelText(ADDRESS_TEXT.city), 'Câmpulung Moldovenesc')
+  await user.selectOptions(screen.getByLabelText(ADDRESS_TEXT.county), 'Suceava')
+  await user.type(screen.getByLabelText(ADDRESS_TEXT.postalCode), '725100')
+}
+
+describe('CheckoutPage addresses', () => {
   beforeEach(() => {
-    vi.mocked(fetchSavedAddresses).mockReset()
+    vi.clearAllMocks()
   })
 
-  it('lists the shopper’s saved addresses under one page heading', async () => {
-    vi.mocked(fetchSavedAddresses).mockResolvedValue([
-      { id: 'a1', name: 'Ana Pop', street: 'Str. Bradului 3', city: 'Vama', county: 'Suceava' },
-    ])
+  it('lists each saved address as the courier reads it, under one page heading', async () => {
     renderPage()
 
     const list = await screen.findByRole('list', { name: CHECKOUT_TEXT.addressesList })
     expect(list).toHaveTextContent('Ana Pop')
-    expect(list).toHaveTextContent('Str. Bradului 3, Vama, Suceava')
+    expect(list).toHaveTextContent('Vama, Suceava, 727610')
+    expect(list).toHaveTextContent('Telefon: 0722123456')
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
-    expect(screen.getByRole('link', { name: CHECKOUT_TEXT.backToCart })).toHaveAttribute(
-      'href',
-      '/cos',
+  })
+
+  it('adds an address after checking it in Romanian, with the phone written one way', async () => {
+    const user = renderPage([])
+    await user.click(await screen.findByRole('button', { name: ADDRESS_TEXT.add }))
+
+    await user.click(screen.getByRole('button', { name: ADDRESS_TEXT.save }))
+    expect(screen.getByLabelText(ADDRESS_TEXT.name)).toHaveFocus()
+    expect(screen.getByLabelText(ADDRESS_TEXT.county)).toHaveAccessibleDescription(
+      ADDRESS_FIELD_ERRORS.county,
+    )
+    expect(services.addAddress).not.toHaveBeenCalled()
+
+    await fillAddress(user)
+    await user.click(screen.getByRole('button', { name: ADDRESS_TEXT.save }))
+
+    expect(await screen.findByText(ADDRESS_TEXT.saved)).toBeInTheDocument()
+    expect(services.addAddress).toHaveBeenCalledWith('1', {
+      name: 'Ion Rusu',
+      phone: '0744555666',
+      street: 'Calea Bucovinei 12',
+      city: 'Câmpulung Moldovenesc',
+      county: 'Suceava',
+      postalCode: '725100',
+    })
+    expect(screen.getByRole('list', { name: CHECKOUT_TEXT.addressesList })).toHaveTextContent(
+      'Ion Rusu',
     )
   })
 
-  it('says when there is no saved address yet', async () => {
-    vi.mocked(fetchSavedAddresses).mockResolvedValue([])
-    renderPage()
+  it('changes an address in place, starting from what was saved', async () => {
+    const user = renderPage()
+    await user.click(await screen.findByRole('button', { name: 'Modifică adresa pentru Ana Pop' }))
+    const city = screen.getByLabelText(ADDRESS_TEXT.city)
+    expect(city).toHaveValue('Vama')
 
-    expect(await screen.findByText(CHECKOUT_TEXT.noAddresses)).toBeInTheDocument()
+    await user.clear(city)
+    await user.type(city, 'Suceava')
+    await user.click(screen.getByRole('button', { name: ADDRESS_TEXT.save }))
+
+    expect(await screen.findByText(ADDRESS_TEXT.saved)).toBeInTheDocument()
+    const { id: _slot, ...fields } = ana
+    expect(services.updateAddress).toHaveBeenCalledWith('1', { ...fields, city: 'Suceava' })
+    expect(screen.getByRole('list', { name: CHECKOUT_TEXT.addressesList })).toHaveTextContent(
+      'Suceava, Suceava, 727610',
+    )
+  })
+
+  it('removes an address and says so', async () => {
+    const user = renderPage()
+
+    await user.click(await screen.findByRole('button', { name: 'Șterge adresa pentru Ana Pop' }))
+
+    expect(await screen.findByText(ADDRESS_TEXT.removed)).toBeInTheDocument()
+    expect(services.deleteAddress).toHaveBeenCalledWith('1')
+    expect(screen.getByText(CHECKOUT_TEXT.noAddresses)).toBeInTheDocument()
+  })
+
+  it('stops offering a new address at five, and says why', async () => {
+    const five = ['1', '2', '3', '4', '5'].map((id) => ({ ...ana, id, name: `Ana ${id}` }))
+    renderPage(five as SavedAddress[])
+
+    expect(await screen.findByText(ADDRESS_TEXT.full)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: ADDRESS_TEXT.add })).not.toBeInTheDocument()
+  })
+
+  it('keeps what was typed when saving fails, and explains', async () => {
+    vi.mocked(services.addAddress).mockRejectedValueOnce(new Error('offline'))
+    const user = renderPage([])
+    await user.click(await screen.findByRole('button', { name: ADDRESS_TEXT.add }))
+    await fillAddress(user)
+
+    await user.click(screen.getByRole('button', { name: ADDRESS_TEXT.save }))
+
+    expect(await screen.findByText(ADDRESS_TEXT.saveError)).toBeInTheDocument()
+    expect(screen.getByLabelText(ADDRESS_TEXT.name)).toHaveValue('Ion Rusu')
+  })
+
+  it('keeps the address when removing fails, and explains', async () => {
+    vi.mocked(services.deleteAddress).mockRejectedValueOnce(new Error('offline'))
+    const user = renderPage()
+
+    await user.click(await screen.findByRole('button', { name: 'Șterge adresa pentru Ana Pop' }))
+
+    expect(await screen.findByText(ADDRESS_TEXT.removeError)).toBeInTheDocument()
+    const list = screen.getByRole('list', { name: CHECKOUT_TEXT.addressesList })
+    expect(within(list).getByText('Ana Pop')).toBeInTheDocument()
   })
 
   it('explains a failed read and reads again on retry', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
-    vi.mocked(fetchSavedAddresses)
+    vi.mocked(services.fetchSavedAddresses)
       .mockRejectedValueOnce(Object.assign(new Error('denied'), { code: 'permission-denied' }))
       .mockResolvedValueOnce([])
     const user = userEvent.setup()
-    renderPage()
+    renderWithRouter([{ path: '/comanda', element: <CheckoutPage /> }], '/comanda')
 
     expect(await screen.findByText(CHECKOUT_TEXT.addressesError)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Încearcă din nou' }))

@@ -4,7 +4,7 @@ import { Link } from 'react-router'
 import { accountStore, cartSync } from '../../stores'
 import type { AccountUser } from '../../types'
 import { authErrorMessage, greetingName } from '../../utils'
-import { FormError } from './FormError'
+import { FormError } from '../../components'
 
 interface AccountSummaryProps {
   readonly user: AccountUser

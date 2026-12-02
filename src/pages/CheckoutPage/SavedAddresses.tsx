@@ -1,43 +1,121 @@
-import { useRef } from 'react'
-import { LoadError } from '../../components'
-import { CHECKOUT_TEXT } from '../../constants'
-import { useRemoteData } from '../../hooks'
-import { fetchSavedAddresses } from '../../services'
+import { useRef, useState } from 'react'
+import { FormError, LoadError } from '../../components'
+import { ADDRESS_SLOTS, ADDRESS_TEXT, CHECKOUT_TEXT, PRIMARY_BUTTON } from '../../constants'
+import type { AddressInput, AddressSlot } from '../../types'
+import { AddressCard } from './AddressCard'
+import { AddressForm } from './AddressForm'
+import { useAddressBook } from './useAddressBook'
 
-/** The signed-in shopper's saved addresses, read from Firestore (only theirs, by the rules). */
+type Mode =
+  | { readonly kind: 'list' }
+  | { readonly kind: 'add' }
+  | { readonly kind: 'edit'; readonly slot: AddressSlot }
+
+const LIST: Mode = { kind: 'list' }
+
+/**
+ * The signed-in shopper's saved addresses (only theirs, by the rules): add, change, remove. After
+ * each action focus returns to the top of this section and a status line says what happened.
+ */
 export function SavedAddresses() {
-  const state = useRemoteData('saved-addresses', fetchSavedAddresses)
+  const { remote, addresses, add, update, remove } = useAddressBook()
+  const [mode, setMode] = useState<Mode>(LIST)
+  const [status, setStatus] = useState('')
+  const [removeError, setRemoveError] = useState<string | null>(null)
+  const [busySlot, setBusySlot] = useState<AddressSlot | null>(null)
   const region = useRef<HTMLDivElement>(null)
 
-  if (state.status === 'loading') {
+  function done(message: string) {
+    setMode(LIST)
+    setStatus(message)
+    region.current?.focus()
+  }
+
+  function open(next: Mode) {
+    setStatus('')
+    setRemoveError(null)
+    setMode(next)
+  }
+
+  async function removeAt(slot: AddressSlot) {
+    open(LIST)
+    setBusySlot(slot)
+    try {
+      await remove(slot)
+      done(ADDRESS_TEXT.removed)
+    } catch {
+      setRemoveError(ADDRESS_TEXT.removeError)
+    } finally {
+      setBusySlot(null)
+    }
+  }
+
+  if (remote.status === 'loading') {
     return <output className="text-lemn-600 block">{CHECKOUT_TEXT.addressesLoading}</output>
   }
-  if (state.status === 'error') {
+  if (remote.status === 'error' || !addresses) {
+    const retry = remote.status === 'error' ? remote.retry : () => undefined
     return (
       <div ref={region} tabIndex={-1} className="outline-none">
         <LoadError
           message={CHECKOUT_TEXT.addressesError}
           onRetry={() => {
-            state.retry()
+            retry()
             region.current?.focus()
           }}
         />
       </div>
     )
   }
-  if (state.data.length === 0) return <p>{CHECKOUT_TEXT.noAddresses}</p>
+
+  const save = async (address: AddressInput) => {
+    if (mode.kind === 'edit') await update(mode.slot, address)
+    else await add(address)
+    done(ADDRESS_TEXT.saved)
+  }
+  const hasRoom = addresses.length < ADDRESS_SLOTS.length
 
   return (
-    <ul aria-label={CHECKOUT_TEXT.addressesList} className="flex flex-col gap-3">
-      {state.data.map((address) => (
-        <li
-          key={address.id}
-          className="border-in-100 rounded-md border p-4 [overflow-wrap:anywhere]"
+    <div ref={region} tabIndex={-1} className="flex flex-col gap-4 outline-none">
+      {addresses.length === 0 && mode.kind !== 'add' && <p>{CHECKOUT_TEXT.noAddresses}</p>}
+      {addresses.length > 0 && (
+        <ul aria-label={CHECKOUT_TEXT.addressesList} className="flex flex-col gap-3">
+          {addresses.map((address) => (
+            <li key={address.id}>
+              {mode.kind === 'edit' && mode.slot === address.id ? (
+                <AddressForm
+                  heading={ADDRESS_TEXT.editHeading}
+                  initial={address}
+                  onSave={save}
+                  onCancel={() => done('')}
+                />
+              ) : (
+                <AddressCard
+                  address={address}
+                  isBusy={busySlot === address.id}
+                  onEdit={() => open({ kind: 'edit', slot: address.id })}
+                  onRemove={() => void removeAt(address.id)}
+                />
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      <FormError message={removeError} />
+      {mode.kind === 'add' && (
+        <AddressForm heading={ADDRESS_TEXT.addHeading} onSave={save} onCancel={() => done('')} />
+      )}
+      {mode.kind !== 'add' && hasRoom && (
+        <button
+          type="button"
+          onClick={() => open({ kind: 'add' })}
+          className={`${PRIMARY_BUTTON} self-start`}
         >
-          <p className="font-semibold">{address.name}</p>
-          <p>{`${address.street}, ${address.city}, ${address.county}`}</p>
-        </li>
-      ))}
-    </ul>
+          {ADDRESS_TEXT.add}
+        </button>
+      )}
+      {!hasRoom && <p>{ADDRESS_TEXT.full}</p>}
+      <output className="block empty:hidden">{status}</output>
+    </div>
   )
 }

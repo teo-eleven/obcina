@@ -1,10 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { ACCOUNT_TEXT, DISABLED_BUTTON, PRIMARY_BUTTON } from '../../constants'
 import { useForm } from 'react-hook-form'
-import { FormField } from '../../components'
+import { FormError, FormField } from '../../components'
 import { signUpSchema, type SignUpForm as SignUpValues } from '../../schemas'
 import { accountStore } from '../../stores'
-import { FormError } from './FormError'
 import { useAuthSubmit } from './useAuthSubmit'
 
 interface SignUpFormProps {
