@@ -74,10 +74,8 @@ test.describe('hostile URLs', () => {
   }
 })
 
-test('double-clicking a product on its shelf opens it once', async ({ page }, testInfo) => {
-  // Issue #5: about 1 run in 30-60, only here, a synthetic double-click still leaves one extra
-  // history entry; it vanishes as soon as the page is instrumented. Kept visible, not deleted.
-  test.fixme(testInfo.project.name === 'mobile-webkit', 'Issue #5: rare extra history entry')
+// Issue #5: on WebKit phones a double-tap could leave two history entries for one product.
+test('double-clicking a product on its shelf opens it once', async ({ page }) => {
   await page.goto('/categorie/miere')
   const historyBefore = await page.evaluate(() => history.length)
 
