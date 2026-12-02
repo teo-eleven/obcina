@@ -136,6 +136,13 @@ describe('saved addresses', () => {
     await assertSucceeds(deleteDoc(aliceAddress(db, '2')))
   })
 
+  it('counts letters, not bytes: a 60-letter name of diacritics fits, like in the form', async () => {
+    const db = as('alice')
+    await assertSucceeds(setDoc(aliceAddress(db, '3'), newAddress({ name: 'ș'.repeat(60) })))
+    await assertSucceeds(deleteDoc(aliceAddress(db, '3')))
+    await assertFails(setDoc(aliceAddress(db, '3'), newAddress({ name: 'ș'.repeat(61) })))
+  })
+
   it('accepts every county the form offers', async () => {
     const db = as('alice')
     for (const county of COUNTIES) {
@@ -157,6 +164,10 @@ describe('saved addresses', () => {
     [
       'spaces around a field',
       () => setDoc(aliceAddress(as('alice'), '4'), newAddress({ city: ' Vama' })),
+    ],
+    [
+      'a no-break space at the edge',
+      () => setDoc(aliceAddress(as('alice'), '4'), newAddress({ name: 'Ana Pop\u00A0' })),
     ],
     [
       'a line break',

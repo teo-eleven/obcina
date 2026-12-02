@@ -101,6 +101,35 @@ describe('CheckoutPage addresses', () => {
     )
   })
 
+  it('moves focus to the form it opens, and keeps the other addresses still meanwhile', async () => {
+    const ion = { ...ana, id: '2' as const, name: 'Ion Rusu' }
+    const user = renderPage([ana, ion])
+    await user.click(await screen.findByRole('button', { name: 'Modifică adresa pentru Ana Pop' }))
+
+    expect(screen.getByRole('heading', { name: ADDRESS_TEXT.editHeading })).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'Șterge adresa pentru Ion Rusu' })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: ADDRESS_TEXT.add })).toBeInTheDocument()
+  })
+
+  it('takes the next free slot when another tab took this one meanwhile', async () => {
+    vi.mocked(services.addAddress).mockRejectedValueOnce(new Error('permission-denied'))
+    const user = renderPage([ana])
+    vi.mocked(services.fetchSavedAddresses).mockResolvedValueOnce([
+      ana,
+      { ...ana, id: '2', name: 'Din alt tab' },
+    ])
+    await user.click(await screen.findByRole('button', { name: ADDRESS_TEXT.add }))
+    await fillAddress(user)
+
+    await user.click(screen.getByRole('button', { name: ADDRESS_TEXT.save }))
+
+    expect(await screen.findByText(ADDRESS_TEXT.saved)).toBeInTheDocument()
+    expect(vi.mocked(services.addAddress).mock.calls.map(([slot]) => slot)).toEqual(['2', '3'])
+    const list = screen.getByRole('list', { name: CHECKOUT_TEXT.addressesList })
+    expect(list).toHaveTextContent('Din alt tab')
+    expect(list).toHaveTextContent('Ion Rusu')
+  })
+
   it('removes an address and says so', async () => {
     const user = renderPage()
 
@@ -120,7 +149,10 @@ describe('CheckoutPage addresses', () => {
   })
 
   it('keeps what was typed when saving fails, and explains', async () => {
-    vi.mocked(services.addAddress).mockRejectedValueOnce(new Error('offline'))
+    // Offline: the first try and the retry in the next slot both fail.
+    vi.mocked(services.addAddress)
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockRejectedValueOnce(new Error('offline'))
     const user = renderPage([])
     await user.click(await screen.findByRole('button', { name: ADDRESS_TEXT.add }))
     await fillAddress(user)

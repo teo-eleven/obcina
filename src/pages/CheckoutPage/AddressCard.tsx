@@ -3,7 +3,7 @@ import type { SavedAddress } from '../../types'
 
 interface AddressCardProps {
   readonly address: SavedAddress
-  /** While true (a delete on its way), its buttons wait. */
+  /** While true (a delete on its way, or a form open), its buttons wait. */
   readonly isBusy: boolean
   readonly onEdit: () => void
   readonly onRemove: () => void

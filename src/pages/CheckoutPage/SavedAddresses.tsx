@@ -92,7 +92,7 @@ export function SavedAddresses() {
               ) : (
                 <AddressCard
                   address={address}
-                  isBusy={busySlot === address.id}
+                  isBusy={busySlot === address.id || mode.kind !== 'list'}
                   onEdit={() => open({ kind: 'edit', slot: address.id })}
                   onRemove={() => void removeAt(address.id)}
                 />

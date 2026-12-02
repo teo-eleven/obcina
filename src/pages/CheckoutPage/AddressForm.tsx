@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { FormError, FormField, FormSelect } from '../../components'
 import {
@@ -33,7 +33,10 @@ const EMPTY: AddressFormValues = {
 /** A new or changed delivery address, checked field by field in Romanian before it is sent. */
 export function AddressForm({ heading, initial, onSave, onCancel }: AddressFormProps) {
   const headingId = useId()
+  const headingRef = useRef<HTMLHeadingElement>(null)
   const [error, setError] = useState<string | null>(null)
+  // The button that opened the form is gone: keyboard and screen-reader focus moves to the form.
+  useEffect(() => headingRef.current?.focus(), [])
   const { register, handleSubmit, formState } = useForm<AddressFormValues, unknown, AddressInput>({
     resolver: zodResolver(addressSchema),
     mode: 'onTouched',
@@ -57,7 +60,12 @@ export function AddressForm({ heading, initial, onSave, onCancel }: AddressFormP
       onSubmit={handleSubmit(save)}
       className="border-in-100 flex flex-col gap-4 rounded-md border p-4"
     >
-      <h3 id={headingId} className="text-lg font-semibold">
+      <h3
+        ref={headingRef}
+        id={headingId}
+        tabIndex={-1}
+        className="text-lg font-semibold outline-none"
+      >
         {heading}
       </h3>
       <FormField
