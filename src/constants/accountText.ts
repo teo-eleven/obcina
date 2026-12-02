@@ -32,6 +32,8 @@ export const ACCOUNT_TEXT = {
   headerSignedOutLabel: 'Intră în cont',
   headerSignedInLabel: (name: string) => `Contul meu: ${name}`,
   noName: 'client',
+  signInToContinue: 'Intră în cont ca să continui.',
+  ordersLink: 'Comenzile mele',
 }
 
 /** Shown under a field that does not pass the form's checks. */

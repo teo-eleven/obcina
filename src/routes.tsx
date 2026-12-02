@@ -1,5 +1,5 @@
 import type { RouteObject } from 'react-router'
-import { Layout, AppLoading, RouteError } from './components'
+import { Layout, AppLoading, RequireAccount, RouteError } from './components'
 import { HomePage } from './pages/HomePage'
 import { NotFoundPage } from './pages/NotFoundPage'
 
@@ -27,6 +27,20 @@ export const routes: RouteObject[] = [
         // Lazy: forms, zod and React Hook Form; Firebase Auth comes with the account store.
         path: 'cont',
         lazy: async () => ({ Component: (await import('./pages/AccountPage')).AccountPage }),
+      },
+      {
+        // The shopper's own pages: signed out, RequireAccount sends to /cont and back afterwards.
+        element: <RequireAccount />,
+        children: [
+          {
+            path: 'comanda',
+            lazy: async () => ({ Component: (await import('./pages/CheckoutPage')).CheckoutPage }),
+          },
+          {
+            path: 'cont/comenzi',
+            lazy: async () => ({ Component: (await import('./pages/OrdersPage')).OrdersPage }),
+          },
+        ],
       },
       {
         path: 'cos',

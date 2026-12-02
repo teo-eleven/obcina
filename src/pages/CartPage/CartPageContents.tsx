@@ -1,5 +1,6 @@
-import { CART_TEXT } from '../../constants'
+import { CART_TEXT, CHECKOUT_PATH, PRIMARY_BUTTON } from '../../constants'
 import { useEffect, useRef } from 'react'
+import { Link } from 'react-router'
 import { CartTotals, LoadError } from '../../components'
 import { useCart, useCartProducts } from '../../hooks'
 import type { Cart, CartChange, Product } from '../../types'
@@ -82,7 +83,13 @@ export function CartPageContents({ cart, onCorrected }: CartPageContentsProps) {
           ]
         })}
       </ul>
-      <CartTotals subtotal={subtotal} className="border-in-100 h-fit rounded-md border p-5" />
+      <div className="flex h-fit flex-col gap-4">
+        <CartTotals subtotal={subtotal} className="border-in-100 rounded-md border p-5" />
+        {/* Signed out, /comanda sends the shopper to sign in and back (RequireAccount). */}
+        <Link to={CHECKOUT_PATH} className={`${PRIMARY_BUTTON} text-center`}>
+          {CART_TEXT.checkout}
+        </Link>
+      </div>
     </div>
   )
 }

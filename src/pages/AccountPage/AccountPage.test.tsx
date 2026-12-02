@@ -182,4 +182,57 @@ describe('AccountPage', () => {
     expect(await screen.findByText('Bună, Ana!')).toBeInTheDocument()
     expect(services.signInWithGoogle).toHaveBeenCalledTimes(1)
   })
+
+  describe('coming from a protected page', () => {
+    function renderWithReturn(path: string) {
+      const user = userEvent.setup()
+      const { router } = renderWithRouter(
+        [
+          { path: '/cont', element: <AccountPage /> },
+          { path: '/comanda', element: <h1>Finalizează comanda</h1> },
+        ],
+        path,
+      )
+      return { user, router }
+    }
+
+    it('asks to sign in, then goes back to that page in place of /cont', async () => {
+      vi.mocked(services.signIn).mockResolvedValue({ name: 'Ana', email: 'ana@exemplu.ro' })
+      const { user, router } = renderWithReturn('/cont?inapoi=%2Fcomanda')
+      expect(await screen.findByText('Intră în cont ca să continui.')).toBeInTheDocument()
+
+      await user.type(screen.getByLabelText('Email'), 'ana@exemplu.ro')
+      await user.type(screen.getByLabelText('Parolă'), PASSWORD)
+      await user.click(screen.getByRole('button', { name: 'Intră în cont' }))
+
+      expect(
+        await screen.findByRole('heading', { name: 'Finalizează comanda' }),
+      ).toBeInTheDocument()
+      expect(router.state.location.pathname).toBe('/comanda')
+      expect(router.state.historyAction).toBe('REPLACE')
+    })
+
+    it('keeps the way back when switching to the sign-up tab', async () => {
+      const { user, router } = renderWithReturn('/cont?inapoi=%2Fcomanda')
+
+      await user.click(await screen.findByRole('tab', { name: 'Cont nou' }))
+
+      expect(new URLSearchParams(router.state.location.search).get('inapoi')).toBe('/comanda')
+    })
+
+    it('goes straight back when the shopper is already signed in', async () => {
+      auth.report({ name: 'Ana', email: 'ana@exemplu.ro' })
+      const { router } = renderWithReturn('/cont?inapoi=%2Fcomanda')
+
+      await waitFor(() => expect(router.state.location.pathname).toBe('/comanda'))
+    })
+
+    it('never follows a way back that leaves the shop', async () => {
+      auth.report({ name: 'Ana', email: 'ana@exemplu.ro' })
+      const { router } = renderWithReturn('/cont?inapoi=%2F%2Fevil.example%2Fcomanda')
+
+      expect(await screen.findByText('Bună, Ana!')).toBeInTheDocument()
+      expect(router.state.location.pathname).toBe('/cont')
+    })
+  })
 })

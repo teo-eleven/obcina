@@ -26,3 +26,15 @@ export const GOOGLE_ICON_SRC = '/icons/google.svg'
 
 /** The account starts once the first images are in, or after this long at most. */
 export const ACCOUNT_START_IMAGE_WAIT_MS = 3000
+
+/** `/cont?inapoi=/comanda`: where a protected page sends the shopper back after signing in. */
+export const RETURN_PARAM = 'inapoi'
+/** A return path longer than this is not one the shop ever builds. */
+export const RETURN_PATH_MAX_LENGTH = 512
+export const CHECKOUT_PATH = '/comanda'
+export const ORDERS_PATH = '/cont/comenzi'
+/** `users/{uid}/addresses`: a shopper's saved delivery addresses (written from 5.5). */
+export const USERS_COLLECTION = 'users'
+export const ADDRESSES_COLLECTION = 'addresses'
+/** Saved addresses read at once (the rules cap any list at 100). */
+export const ADDRESSES_LIST_LIMIT = 20
