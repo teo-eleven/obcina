@@ -1,5 +1,6 @@
-import { ACCOUNT_TEXT, PRIMARY_BUTTON } from '../../constants'
+import { ACCOUNT_TEXT, ORDERS_PATH, PRIMARY_BUTTON } from '../../constants'
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { accountStore } from '../../stores'
 import type { AccountUser } from '../../types'
 import { authErrorMessage, greetingName } from '../../utils'
@@ -10,7 +11,7 @@ interface AccountSummaryProps {
   readonly onSignedOut: () => void
 }
 
-/** Who is signed in, and the way out. Orders and addresses join it in later steps. */
+/** Who is signed in, the way to their orders, and the way out. Addresses join it in 5.5. */
 export function AccountSummary({ user, onSignedOut }: AccountSummaryProps) {
   const [error, setError] = useState<string | null>(null)
   const name = user.name?.trim() || greetingName(user) || ACCOUNT_TEXT.noName
@@ -35,6 +36,9 @@ export function AccountSummary({ user, onSignedOut }: AccountSummaryProps) {
       {user.email && (
         <p className="[overflow-wrap:anywhere]">{ACCOUNT_TEXT.signedInEmail(user.email)}</p>
       )}
+      <Link to={ORDERS_PATH} className="text-brad-700 hover:text-afina-700 font-semibold underline">
+        {ACCOUNT_TEXT.ordersLink}
+      </Link>
       <FormError message={error} />
       <button type="button" onClick={() => void signOut()} className={PRIMARY_BUTTON}>
         {ACCOUNT_TEXT.signOut}

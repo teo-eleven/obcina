@@ -82,6 +82,16 @@ describe('CartPage', () => {
       expect(text(item.textContent)).toContain(text(formatPrice(2 * honey.priceBani)))
     })
 
+    it('leads to checkout, which asks for an account when needed', async () => {
+      renderPage()
+      await listItem(honey.name)
+
+      expect(screen.getByRole('link', { name: 'Finalizează comanda' })).toHaveAttribute(
+        'href',
+        '/comanda',
+      )
+    })
+
     it('increases and decreases the quantity with + and −', async () => {
       const user = userEvent.setup()
       renderPage()

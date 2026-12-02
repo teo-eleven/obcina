@@ -2,6 +2,7 @@
 
 export const CART_TEXT = {
   title: 'Coșul tău',
+  checkout: 'Finalizează comanda',
   button: 'Coș',
   add: 'Adaugă în coș',
   unavailable: 'Indisponibil',

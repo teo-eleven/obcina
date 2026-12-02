@@ -13,5 +13,29 @@ service cloud.firestore {
       allow list: if request.query.limit != null && request.query.limit <= 100;
       allow write: if false;
     }
+
+    // A shopper's saved addresses: only that shopper reads them. Writes open in 5.5, with checks.
+    match /users/{uid}/addresses/{addressId} {
+      allow get: if isOwner(uid);
+      allow list: if isOwner(uid) && request.query.limit != null && request.query.limit <= 100;
+      allow write: if false;
+    }
+
+    // Orders are written only by server code (Admin SDK). A shopper reads only orders carrying their
+    // uid; a list must ask for exactly that (where uid == their uid), or it is refused as a whole.
+    match /orders/{orderId} {
+      allow get: if isSignedIn() && resource.data.uid == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.uid == request.auth.uid
+        && request.query.limit != null && request.query.limit <= 100;
+      allow write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
   }
 }

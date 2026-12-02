@@ -112,3 +112,8 @@ export function signInWithGoogle(): Promise<AccountUser> {
 export function signOutAccount(): Promise<void> {
   return attempt('sign out', () => signOut(getAccountAuth()))
 }
+
+/** The signed-in shopper's Firebase id, for reading their own data; null when signed out. */
+export function currentAccountId(): string | null {
+  return getAccountAuth().currentUser?.uid ?? null
+}

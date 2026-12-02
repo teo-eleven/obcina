@@ -1,20 +1,30 @@
-import { ACCOUNT_TEXT, pageTitle } from '../../constants'
+import { ACCOUNT_TEXT, pageTitle, RETURN_PARAM } from '../../constants'
 import { useEffect, useRef } from 'react'
+import { Navigate, useSearchParams } from 'react-router'
 import { LoadError } from '../../components'
 import { useAccount } from '../../hooks'
 import { accountStore } from '../../stores'
+import { safeReturnPath } from '../../utils'
 import { AccountSummary } from './AccountSummary'
 import { AccountTabs } from './AccountTabs'
 import { GoogleSignIn } from './GoogleSignIn'
 
-/** `/cont`: sign in or create an account; once signed in, who you are and a way out. */
+/**
+ * `/cont`: sign in or create an account; once signed in, who you are and a way out. Opened from a
+ * protected page (`?inapoi=/comanda`), it sends the shopper back there once signed in.
+ */
 export function AccountPage() {
   const state = useAccount()
   const heading = useRef<HTMLHeadingElement>(null)
+  const [params] = useSearchParams()
+  // Only a path inside the shop: anything else (another site) is ignored, never followed.
+  const returnTo = safeReturnPath(params.get(RETURN_PARAM))
   // The header may have started it already; here it must not wait for the browser to be idle.
   useEffect(() => accountStore.start(), [])
   // The form (or the button) the shopper used is gone; focus waits at the top of the page.
   const focusHeading = () => heading.current?.focus()
+
+  if (state.status === 'signedIn' && returnTo) return <Navigate to={returnTo} replace />
 
   return (
     <div className="mx-auto max-w-md px-4 py-12">
@@ -37,6 +47,7 @@ export function AccountPage() {
         )}
         {state.status === 'signedOut' && (
           <div className="flex flex-col gap-6">
+            {returnTo && <p>{ACCOUNT_TEXT.signInToContinue}</p>}
             <GoogleSignIn onSignedIn={focusHeading} />
             <p className="text-lemn-600 flex items-center gap-3 text-sm before:h-px before:flex-1 before:bg-current after:h-px after:flex-1 after:bg-current">
               {ACCOUNT_TEXT.or}
