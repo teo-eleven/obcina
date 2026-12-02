@@ -24,6 +24,8 @@ export const ACCOUNT_CART_COLLECTION = 'cart'
 export const ACCOUNT_CART_DOC = 'current'
 /** Which account the cart on this device mirrors; absent for an anonymous cart. */
 export const CART_OWNER_STORAGE_KEY = 'obcina.cart.owner.v1'
+/** Set while this device holds cart changes the account hasn't saved yet (a save failed). */
+export const CART_UNSAVED_STORAGE_KEY = 'obcina.cart.unsaved.v1'
 /** A change is saved to the account this long after the last one, so a burst of taps is one write. */
 export const ACCOUNT_CART_SAVE_DELAY_MS = 800
 /** Web Locks name: two tabs signing in at once merge one after the other, never twice. */

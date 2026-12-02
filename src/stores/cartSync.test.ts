@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ACCOUNT_CART_SAVE_DELAY_MS, CART_OWNER_STORAGE_KEY } from '../constants'
+import {
+  ACCOUNT_CART_SAVE_DELAY_MS,
+  CART_OWNER_STORAGE_KEY,
+  CART_UNSAVED_STORAGE_KEY,
+} from '../constants'
 import { SEED_PRODUCTS } from '../constants/seedProducts'
 import type { AccountState, Cart } from '../types'
 import type { AccountStore } from './accountStore'
@@ -43,17 +47,21 @@ const signedIn = (name = 'Ana'): AccountState => ({
   user: { name, email: `${name.toLowerCase()}@exemplu.ro` },
 })
 
-function setup({ saved = null as Cart | null, owner = null as string | null } = {}) {
+function setup({
+  saved = null as Cart | null,
+  owner = null as string | null,
+  hasStorage = true,
+} = {}) {
   const account = fakeAccount()
   const storage = memoryStorage()
   if (owner) storage.setItem(CART_OWNER_STORAGE_KEY, owner)
-  const cart = createCartStore(storage)
+  const cart = createCartStore(hasStorage ? storage : undefined)
   const service = {
     uid: 'ana' as string | null,
     saved,
     currentAccountId: vi.fn(() => service.uid),
-    fetchAccountCart: vi.fn(async () => service.saved),
-    saveAccountCart: vi.fn(async (next: Cart) => {
+    fetchAccountCart: vi.fn(async (_uid: string) => service.saved),
+    saveAccountCart: vi.fn(async (_uid: string, next: Cart) => {
       service.saved = next
     }),
     fetchProductsBySlugs: vi.fn(async (slugs: readonly string[]) =>
@@ -64,7 +72,7 @@ function setup({ saved = null as Cart | null, owner = null as string | null } = 
     account: account.store,
     cart,
     load: async () => service satisfies CartSyncService,
-    storage,
+    storage: hasStorage ? storage : undefined,
     runLocked: (work) => work(),
   })
   sync.start()
@@ -135,7 +143,7 @@ describe('cartSync', () => {
       await vi.waitFor(() => expect(cart.getSnapshot()).toEqual([]))
     })
 
-    it('keeps the device cart and tries again later when the account cart can’t be read', async () => {
+    it('keeps the device cart and tries again on the next change when the account cart can’t be read', async () => {
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
       const { account, cart, service, storage } = setup()
       cart.addItem(AFINE, 2)
@@ -147,9 +155,59 @@ describe('cartSync', () => {
       expect(storage.data.has(CART_OWNER_STORAGE_KEY)).toBe(false)
       expect(JSON.stringify(warn.mock.calls)).not.toContain('ana@exemplu.ro')
 
-      account.report(signedIn())
+      // The next change to the cart tries again.
+      cart.addItem(TEI)
       await vi.waitFor(() => expect(storage.data.get(CART_OWNER_STORAGE_KEY)).toBe('ana'))
-      expect(cart.getSnapshot()).toEqual([{ productId: AFINE, quantity: 2 }])
+      expect(cart.getSnapshot()).toEqual([
+        { productId: AFINE, quantity: 2 },
+        { productId: TEI, quantity: 1 },
+      ])
+    })
+
+    it('keeps a change made while the account cart or the stock was being read', async () => {
+      const { account, cart, service } = setup({ saved: [{ productId: AFINE, quantity: 1 }] })
+      let answer: (products: never[]) => void = () => undefined
+      service.fetchProductsBySlugs.mockImplementationOnce(
+        () => new Promise<never[]>((resolve) => (answer = resolve)),
+      )
+      account.report(signedIn())
+      await vi.waitFor(() => expect(service.fetchProductsBySlugs).toHaveBeenCalled())
+
+      // Added while the stock is read: its product is not in that answer, and it must stay.
+      cart.addItem(TEI)
+      answer([])
+
+      await vi.waitFor(() =>
+        expect(cart.getSnapshot()).toEqual([
+          { productId: AFINE, quantity: 1 },
+          { productId: TEI, quantity: 1 },
+        ]),
+      )
+    })
+
+    it('after a failed save, a reload keeps the merged cart instead of the older account one', async () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+      const old = [{ productId: AFINE, quantity: 1 }]
+      const first = setup({ saved: old })
+      first.cart.addItem(TEI)
+      first.service.saveAccountCart.mockRejectedValueOnce(new Error('offline'))
+      first.account.report(signedIn())
+      await vi.waitFor(() => expect(first.storage.data.get(CART_UNSAVED_STORAGE_KEY)).toBe('1'))
+
+      // The reload: same device storage, the account still holds the old cart.
+      const sync = createCartSync({
+        account: first.account.store,
+        cart: createCartStore(first.storage),
+        load: async () => first.service,
+        storage: first.storage,
+        runLocked: (work) => work(),
+      })
+      const merged = [...old, { productId: TEI, quantity: 1 }]
+      expect(first.service.saved).toEqual(old)
+      sync.start()
+
+      await vi.waitFor(() => expect(first.service.saved).toEqual(merged))
+      expect(first.storage.data.has(CART_UNSAVED_STORAGE_KEY)).toBe(false)
     })
 
     it('still merges when the stock can’t be checked; the cart page corrects it later', async () => {
@@ -221,6 +279,46 @@ describe('cartSync', () => {
       await flushed
 
       expect(service.saved).toEqual([{ productId: TEI, quantity: 1 }])
+    })
+
+    it('waits for a save already on its way before signing out', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true })
+      const { account, cart, service, sync } = setup({ saved: [] })
+      account.report(signedIn())
+      await vi.waitFor(() => expect(service.saveAccountCart).toHaveBeenCalledTimes(1))
+      let finish: () => void = () => undefined
+      service.saveAccountCart.mockImplementationOnce(
+        (_uid, next) =>
+          new Promise<void>((resolve) => {
+            finish = () => {
+              service.saved = next
+              resolve()
+            }
+          }),
+      )
+      cart.addItem(TEI)
+      vi.advanceTimersByTime(ACCOUNT_CART_SAVE_DELAY_MS)
+      await vi.waitFor(() => expect(service.saveAccountCart).toHaveBeenCalledTimes(2))
+
+      let isFlushed = false
+      const flushed = sync.flush().then(() => (isFlushed = true))
+      await new Promise((resolve) => setTimeout(resolve, 20))
+      expect(isFlushed).toBe(false)
+      finish()
+      await flushed
+
+      expect(service.saved).toEqual([{ productId: TEI, quantity: 1 }])
+    })
+
+    it('empties the cart on sign-out even where the browser refuses storage', async () => {
+      const { account, cart } = setup({ saved: [], hasStorage: false })
+      account.report(signedIn())
+      await settle()
+      cart.addItem(TEI)
+
+      account.report({ status: 'signedOut' })
+
+      await vi.waitFor(() => expect(cart.getSnapshot()).toEqual([]))
     })
 
     it('leaves a visitor’s anonymous cart alone', async () => {

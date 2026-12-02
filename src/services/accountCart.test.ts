@@ -26,14 +26,14 @@ describe('account cart', () => {
   it('reads the signed-in shopper’s own cart document', async () => {
     getDoc.mockResolvedValue(snapshot({ lines: [{ productId: 'zacusca', quantity: 2 }] }))
 
-    await expect(fetchAccountCart()).resolves.toEqual([{ productId: 'zacusca', quantity: 2 }])
+    await expect(fetchAccountCart('ana')).resolves.toEqual([{ productId: 'zacusca', quantity: 2 }])
     expect(getDoc).toHaveBeenCalledWith({ path: 'users/ana/cart/current' })
   })
 
   it('tells a cart never saved from an empty one', async () => {
     getDoc.mockResolvedValue(snapshot(undefined))
 
-    await expect(fetchAccountCart()).resolves.toBeNull()
+    await expect(fetchAccountCart('ana')).resolves.toBeNull()
   })
 
   it('drops anything in the saved cart that is not a valid line', async () => {
@@ -47,13 +47,13 @@ describe('account cart', () => {
       }),
     )
 
-    await expect(fetchAccountCart()).resolves.toEqual([{ productId: 'zacusca', quantity: 2 }])
+    await expect(fetchAccountCart('ana')).resolves.toEqual([{ productId: 'zacusca', quantity: 2 }])
   })
 
   it('saves only ids and quantities, stamped with the server’s time', async () => {
     const line = { productId: 'zacusca', quantity: 2, priceBani: 1 } as never
 
-    await saveAccountCart([line])
+    await saveAccountCart('ana', [line])
 
     expect(setDoc).toHaveBeenCalledWith(
       { path: 'users/ana/cart/current' },
@@ -61,11 +61,14 @@ describe('account cart', () => {
     )
   })
 
-  it('touches nothing when nobody is signed in', async () => {
+  it('touches nothing when nobody is signed in, or another account signed in meanwhile', async () => {
     currentAccountId.mockReturnValue(null)
+    await expect(fetchAccountCart('ana')).rejects.toThrow(/account changed/)
+    await expect(saveAccountCart('ana', [])).rejects.toThrow(/account changed/)
 
-    await expect(fetchAccountCart()).rejects.toThrow(/signed-in/)
-    await expect(saveAccountCart([])).rejects.toThrow(/signed-in/)
+    currentAccountId.mockReturnValue('ion')
+    await expect(saveAccountCart('ana', [])).rejects.toThrow(/account changed/)
     expect(setDoc).not.toHaveBeenCalled()
+    expect(getDoc).not.toHaveBeenCalled()
   })
 })
