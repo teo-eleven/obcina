@@ -109,10 +109,13 @@ test.describe('network trouble', () => {
   })
 
   // Pages not visited yet may need fonts or lazy images that can't download offline; the app must
-  // still work.
+  // still work. On Safari and phones the Google sign-in helper also loads in the background once the
+  // page is idle (services/auth.ts) and may be cut off too.
   test.describe(() => {
     // One pattern: Playwright reads a two-element array in test.use as [value, fixtureOptions].
-    test.use({ allowedRequestFailures: [/\.woff2$|\/images\/.+\.webp$/] })
+    test.use({
+      allowedRequestFailures: [/\.woff2$|\/images\/.+\.webp$|^https:\/\/apis\.google\.com\//],
+    })
 
     test('losing the connection after load keeps in-app navigation working', async ({
       page,

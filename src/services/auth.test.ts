@@ -16,6 +16,16 @@ vi.mock('firebase/auth', () => ({
   createUserWithEmailAndPassword: vi.fn(),
   updateProfile: vi.fn(),
   signOut: vi.fn(),
+  signInWithPopup: vi.fn(),
+  browserPopupRedirectResolver: 'popup-resolver',
+  GoogleAuthProvider: vi.fn(function GoogleAuthProvider(this: {
+    params?: unknown
+    setCustomParameters?: (params: unknown) => void
+  }) {
+    this.setCustomParameters = (params: unknown) => {
+      this.params = params
+    }
+  }),
 }))
 
 // A Firebase-like failure that carries everything a careless log could leak.
@@ -141,5 +151,36 @@ describe('auth service', () => {
     listener(null)
 
     expect(seen).toEqual([{ name: 'Ana', email: EMAIL }, null])
+  })
+
+  it('signs in with Google in a popup, always letting the shopper pick the account', async () => {
+    const { firebaseAuth, service } = await load()
+    vi.mocked(firebaseAuth.signInWithPopup).mockResolvedValue({
+      user: { displayName: 'Ana Pop', email: 'ana@gmail.com' },
+    } as never)
+
+    await expect(service.signInWithGoogle()).resolves.toEqual({
+      name: 'Ana Pop',
+      email: 'ana@gmail.com',
+    })
+    const [usedAuth, provider] = vi.mocked(firebaseAuth.signInWithPopup).mock.calls[0]!
+    expect(usedAuth).toBe(fakeAuth)
+    expect(provider).toMatchObject({ params: { prompt: 'select_account' } })
+    // Set at init: Safari and phones then load the popup helper ahead of the click. Loaded after
+    // the click instead, it arrives too late and Safari blocks the window as not opened by the
+    // shopper.
+    expect(vi.mocked(firebaseAuth.initializeAuth).mock.calls[0]?.[1]).toHaveProperty(
+      'popupRedirectResolver',
+      'popup-resolver',
+    )
+  })
+
+  it('does not log a Google popup the shopper closed', async () => {
+    const { firebaseAuth, service } = await load()
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    vi.mocked(firebaseAuth.signInWithPopup).mockRejectedValue({ code: 'auth/popup-closed-by-user' })
+
+    await expect(service.signInWithGoogle()).rejects.toEqual({ code: 'auth/popup-closed-by-user' })
+    expect(warn).not.toHaveBeenCalled()
   })
 })

@@ -9,6 +9,7 @@ export interface AccountService {
   ): () => void
   signIn(details: SignInDetails): Promise<AccountUser>
   signUp(details: SignUpDetails): Promise<AccountUser>
+  signInWithGoogle(): Promise<AccountUser>
   signOutAccount(): Promise<void>
 }
 
@@ -20,6 +21,7 @@ export interface AccountStore {
   /** These throw the service's error (a Firebase code) for the form to translate. */
   signIn(details: SignInDetails): Promise<void>
   signUp(details: SignUpDetails): Promise<void>
+  signInWithGoogle(): Promise<void>
   signOut(): Promise<void>
 }
 
@@ -62,10 +64,16 @@ export function createAccountStore(load: () => Promise<AccountService>): Account
     set({ status: 'error' })
   }
 
-  /** Shows the result of a sign-in or sign-up, unless the shopper signed out meanwhile. */
-  async function settle(started: number, request: Promise<AccountUser>): Promise<void> {
-    const user = await request
-    if (started === session) showUser(user)
+  /**
+   * Shows the result of a sign-in or sign-up. If the shopper signed out meanwhile (a Google popup
+   * left open), Firebase is signed in again by now: sign that late session out too.
+   */
+  async function settle(started: number, send: (loaded: AccountService) => Promise<AccountUser>) {
+    const loaded = await ready()
+    const user = await send(loaded)
+    if (started === session) return showUser(user)
+    await loaded.signOutAccount()
+    showUser(null)
   }
 
   function start(): void {
@@ -87,17 +95,19 @@ export function createAccountStore(load: () => Promise<AccountService>): Account
     },
     start,
     async signIn(details) {
-      const started = session
-      await settle(started, (await ready()).signIn(details))
+      await settle(session, (loaded) => loaded.signIn(details))
     },
     async signUp(details) {
       const started = session
       pendingName = { email: details.email, name: details.name }
       try {
-        await settle(started, (await ready()).signUp(details))
+        await settle(started, (loaded) => loaded.signUp(details))
       } finally {
         pendingName = null
       }
+    },
+    async signInWithGoogle() {
+      await settle(session, (loaded) => loaded.signInWithGoogle())
     },
     async signOut() {
       session += 1

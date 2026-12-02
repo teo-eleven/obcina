@@ -27,8 +27,11 @@ export function AccountSummary({ user, onSignedOut }: AccountSummaryProps) {
 
   return (
     <div className="flex flex-col items-start gap-4">
-      <p className="text-xl font-semibold">{ACCOUNT_TEXT.signedInAs(name)}</p>
-      {/* A long address has no spaces to wrap at; it may break anywhere instead of widening the page. */}
+      {/* A long name or address may have no spaces to wrap at; it breaks anywhere instead of
+          widening the page. */}
+      <p className="text-xl font-semibold [overflow-wrap:anywhere]">
+        {ACCOUNT_TEXT.signedInAs(name)}
+      </p>
       {user.email && (
         <p className="[overflow-wrap:anywhere]">{ACCOUNT_TEXT.signedInEmail(user.email)}</p>
       )}

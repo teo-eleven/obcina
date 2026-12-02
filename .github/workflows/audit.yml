@@ -1,0 +1,70 @@
+name: Dependency audit
+
+# Daily audit of every dependency, dev tooling included (ADR 0010). Advisories are published every
+# day, so blocking pull requests on dev tooling failed unrelated work; pull requests now block only
+# on production dependencies (ci.yml). A finding here opens, or refreshes, one issue.
+# No secrets and no pull_request_target here, ever.
+
+on:
+  schedule:
+    - cron: '17 5 * * *' # daily
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [package.json, package-lock.json]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: audit
+  cancel-in-progress: true
+
+env:
+  ISSUE_TITLE: 'Dependency audit: known vulnerability in dependencies'
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      # npm audit reads package-lock.json; nothing needs installing. Same thresholds as before:
+      # any advisory in production deps, high or critical anywhere.
+      - name: Audit
+        id: audit
+        run: |
+          failed=false
+          { echo '## Production (any severity)'; echo '```'; } > report.md
+          npm audit --omit=dev --audit-level=low >> report.md 2>&1 || failed=true
+          { echo '```'; echo '## All dependencies (high and above)'; echo '```'; } >> report.md
+          npm audit --audit-level=high >> report.md 2>&1 || failed=true
+          echo '```' >> report.md
+          cat report.md
+          echo "failed=$failed" >> "$GITHUB_OUTPUT"
+
+      - name: Open or refresh the issue
+        if: steps.audit.outputs.failed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "Found by the daily audit on $(date -u +%F) ([run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID))."
+            echo 'Fix in its own PR; a dev-only advisory without a safe fix is recorded in an ADR (see ADR 0010).'
+            echo
+            head -c 60000 report.md
+          } > body.md
+          number=$(gh issue list --state open --search "\"$ISSUE_TITLE\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$number" ]; then
+            gh issue edit "$number" --body-file body.md
+          else
+            gh issue create --title "$ISSUE_TITLE" --body-file body.md
+          fi
+          exit 1

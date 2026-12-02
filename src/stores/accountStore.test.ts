@@ -16,6 +16,7 @@ function fakeService() {
     }),
     signIn: vi.fn(async () => ANA),
     signUp: vi.fn(async (details) => ({ name: details.name, email: details.email })),
+    signInWithGoogle: vi.fn(async () => ({ name: 'Ana Google', email: 'ana@gmail.com' })),
     signOutAccount: vi.fn(async () => undefined),
   }
   return {
@@ -150,5 +151,45 @@ describe('accountStore', () => {
 
     expect(store.getSnapshot()).toEqual({ status: 'error' })
     warn.mockRestore()
+  })
+
+  it('signs in with Google, and ignores a Google answer that comes after sign-out', async () => {
+    const { service } = fakeService()
+    const store = createAccountStore(async () => service)
+
+    await store.signInWithGoogle()
+    expect(store.getSnapshot()).toEqual({
+      status: 'signedIn',
+      user: { name: 'Ana Google', email: 'ana@gmail.com' },
+    })
+
+    let finish: (user: AccountUser) => void = () => undefined
+    vi.mocked(service.signInWithGoogle).mockReturnValue(
+      new Promise((resolve) => (finish = resolve)),
+    )
+    const late = store.signInWithGoogle()
+    await store.signOut()
+    finish(ANA)
+    await late
+    expect(store.getSnapshot()).toEqual({ status: 'signedOut' })
+  })
+
+  it('signs a late Google sign-in back out when the shopper signed out meanwhile', async () => {
+    const { service, report } = fakeService()
+    let finish: (user: AccountUser) => void = () => undefined
+    vi.mocked(service.signInWithGoogle).mockReturnValue(
+      new Promise((resolve) => (finish = resolve)),
+    )
+    const store = createAccountStore(async () => service)
+
+    const late = store.signInWithGoogle()
+    await store.signOut()
+    // The popup finishes: Firebase is signed in again and says so before the promise resolves.
+    report(ANA)
+    finish(ANA)
+    await late
+
+    expect(service.signOutAccount).toHaveBeenCalledTimes(2)
+    expect(store.getSnapshot()).toEqual({ status: 'signedOut' })
   })
 })
