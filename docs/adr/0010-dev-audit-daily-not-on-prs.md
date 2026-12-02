@@ -41,3 +41,7 @@ branch deschis odată (ADR 0008), și pe cel următor.
 - Tot la 2026-12-02: `websocket-driver` 0.8.1, `websocket-extensions` 0.2.0 (excepție de la regula
   de 2 săptămâni, aprobată de Teodor) și `ws` 8.23.0 sunt fixate prin `overrides` în `package.json`.
   Se scot când pachetele care le aduc cer singure versiunile reparate.
+- Actualizare 2026-12-02: `tar` e fixat la 8.0.2 prin `overrides` (excepție de la regula de 2
+  săptămâni, aprobată de Teodor; `tar.create` și `tar.extract`, singurele folosite de `firebase-tools`
+  și `node-gyp`, verificate). Auditul complet e curat la nivel high; workflow-ul închide singur
+  issue-ul când o rulare e curată (issue #37).
