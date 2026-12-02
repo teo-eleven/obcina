@@ -1,7 +1,7 @@
 import { ACCOUNT_TEXT, ORDERS_PATH, PRIMARY_BUTTON } from '../../constants'
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { accountStore } from '../../stores'
+import { accountStore, cartSync } from '../../stores'
 import type { AccountUser } from '../../types'
 import { authErrorMessage, greetingName } from '../../utils'
 import { FormError } from './FormError'
@@ -19,6 +19,8 @@ export function AccountSummary({ user, onSignedOut }: AccountSummaryProps) {
   async function signOut() {
     setError(null)
     try {
+      // A cart change still waiting to be saved goes to the account before the session ends.
+      await cartSync.flush()
       await accountStore.signOut()
       onSignedOut()
     } catch (reason) {

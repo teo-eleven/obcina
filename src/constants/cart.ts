@@ -18,3 +18,13 @@ export const MAX_SAVED_CART_CHARS = 8192
 
 // Versioned, so a future change of shape can ignore (or migrate) carts saved by an older version.
 export const CART_STORAGE_KEY = 'obcina.cart.v1'
+
+/** The account's cart: `users/{uid}/cart/current` (5.4). The rules allow only this one id. */
+export const ACCOUNT_CART_COLLECTION = 'cart'
+export const ACCOUNT_CART_DOC = 'current'
+/** Which account the cart on this device mirrors; absent for an anonymous cart. */
+export const CART_OWNER_STORAGE_KEY = 'obcina.cart.owner.v1'
+/** A change is saved to the account this long after the last one, so a burst of taps is one write. */
+export const ACCOUNT_CART_SAVE_DELAY_MS = 800
+/** Web Locks name: two tabs signing in at once merge one after the other, never twice. */
+export const CART_SYNC_LOCK = 'obcina-cart-sync'

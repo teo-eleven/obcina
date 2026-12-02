@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures'
+import { accountCartSaved, expect, test } from './fixtures'
 import type { Page } from '@playwright/test'
 
 /*
@@ -18,7 +18,10 @@ async function signUp(page: Page, name: string) {
   await form.getByLabel('Email', { exact: true }).fill(uniqueEmail())
   await form.getByLabel('Parolă', { exact: true }).fill(PASSWORD)
   await form.getByLabel('Confirmă parola', { exact: true }).fill(PASSWORD)
+  // Signing up also saves the cart to the new account (5.4); every test lets that finish.
+  const saved = accountCartSaved(page)
   await form.getByRole('button', { name: 'Creează contul' }).click()
+  await saved
 }
 
 test('sends a signed-out shopper to sign in, then back to checkout and its own data', async ({
@@ -53,7 +56,10 @@ test('keeps the shopper signed in on a protected page after a reload', async ({ 
   const noOrders = page.getByText('Nu ai încă nicio comandă.')
   await expect(noOrders).toBeVisible()
 
+  // The session comes back and syncs the cart again: let that save finish too.
+  const savedAgain = accountCartSaved(page)
   await page.reload()
+  await savedAgain
 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Comenzile mele')
   await expect(noOrders).toBeVisible()
