@@ -45,3 +45,6 @@ branch deschis odată (ADR 0008), și pe cel următor.
   săptămâni, aprobată de Teodor; `tar.create` și `tar.extract`, singurele folosite de `firebase-tools`
   și `node-gyp`, verificate). Auditul complet e curat la nivel high; workflow-ul închide singur
   issue-ul când o rulare e curată (issue #37).
+- Actualizare 2026-12-04: `websocket-driver` trece la 0.8.2 pentru GHSA-j7r2-xppq-m353 (high, prin
+  `firebase`; excepție de la regula de 2 săptămâni, aprobată de Teodor; issue #44, deschis de
+  auditul zilnic).
