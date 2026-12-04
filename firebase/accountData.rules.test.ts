@@ -14,27 +14,37 @@ import {
   getDocs,
   limit,
   query,
+  serverTimestamp,
   setDoc,
+  Timestamp,
   updateDoc,
   where,
 } from 'firebase/firestore'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { ADDRESSES_COLLECTION, USERS_COLLECTION } from '../src/constants/account'
 import { ORDERS_COLLECTION } from '../src/constants/order'
+import { ADDRESS_SLOTS, COUNTIES } from '../src/constants/address'
 import {
   EMULATOR_HOST,
   EMULATOR_PROJECT_ID,
   FIRESTORE_EMULATOR_PORT,
 } from '../src/constants/firebase'
 
-// The shopper's own data (5.3): saved addresses and orders. Alice owns the data, Bob is another
-// shopper, and a visitor is not signed in.
+// The shopper's own data (5.3, 5.5): saved addresses and orders. Alice owns the data, Bob is
+// another shopper, and a visitor is not signed in.
 const address = {
   name: 'Alice Pop',
+  phone: '0722123456',
   street: 'Str. Bradului 3',
   city: 'Câmpulung Moldovenesc',
   county: 'Suceava',
+  postalCode: '725100',
 }
+const newAddress = (extra: Record<string, unknown> = {}) => ({
+  ...address,
+  createdAt: serverTimestamp(),
+  ...extra,
+})
 const order = (uid: string) => ({
   uid,
   status: 'paid',
@@ -54,8 +64,8 @@ const as = (uid: string | null) =>
     ? testEnv().authenticatedContext(uid).firestore()
     : testEnv().unauthenticatedContext().firestore()
 
-const aliceAddress = (db: ReturnType<typeof as>) =>
-  doc(db, USERS_COLLECTION, 'alice', ADDRESSES_COLLECTION, 'a1')
+const aliceAddress = (db: ReturnType<typeof as>, slot = '1') =>
+  doc(db, USERS_COLLECTION, 'alice', ADDRESSES_COLLECTION, slot)
 const aliceAddresses = (db: ReturnType<typeof as>) =>
   collection(db, USERS_COLLECTION, 'alice', ADDRESSES_COLLECTION)
 const orders = (db: ReturnType<typeof as>) => collection(db, ORDERS_COLLECTION)
@@ -72,7 +82,10 @@ beforeAll(async () => {
   await env.clearFirestore()
   await env.withSecurityRulesDisabled(async (context) => {
     const db = context.firestore()
-    await setDoc(doc(db, USERS_COLLECTION, 'alice', ADDRESSES_COLLECTION, 'a1'), address)
+    await setDoc(doc(db, USERS_COLLECTION, 'alice', ADDRESSES_COLLECTION, '1'), {
+      ...address,
+      createdAt: Timestamp.now(),
+    })
     await setDoc(doc(db, ORDERS_COLLECTION, 'alice-1'), order('alice'))
     await setDoc(doc(db, ORDERS_COLLECTION, 'bob-1'), order('bob'))
   })
@@ -116,13 +129,102 @@ describe('saved addresses', () => {
     await assertFails(getDocs(query(collectionGroup(as('alice'), ADDRESSES_COLLECTION), limit(20))))
   })
 
-  // Writes open in 5.5 with their own checks; until then nobody writes, the owner included.
+  it('lets the owner add an address in a free slot, change it and delete it', async () => {
+    const db = as('alice')
+    await assertSucceeds(setDoc(aliceAddress(db, '2'), newAddress()))
+    await assertSucceeds(updateDoc(aliceAddress(db, '2'), { city: 'Vama', postalCode: '727610' }))
+    await assertSucceeds(deleteDoc(aliceAddress(db, '2')))
+  })
+
+  it('counts letters, not bytes: a 60-letter name of diacritics fits, like in the form', async () => {
+    const db = as('alice')
+    await assertSucceeds(setDoc(aliceAddress(db, '3'), newAddress({ name: 'ș'.repeat(60) })))
+    await assertSucceeds(deleteDoc(aliceAddress(db, '3')))
+    await assertFails(setDoc(aliceAddress(db, '3'), newAddress({ name: 'ș'.repeat(61) })))
+  })
+
+  it('accepts every county the form offers', async () => {
+    const db = as('alice')
+    for (const county of COUNTIES) {
+      await assertSucceeds(setDoc(aliceAddress(db, '3'), newAddress({ county })))
+      await assertSucceeds(deleteDoc(aliceAddress(db, '3')))
+    }
+  })
+
   it.each([
-    ['creating', (db: ReturnType<typeof as>) => setDoc(doc(aliceAddresses(db), 'a2'), address)],
-    ['updating', (db: ReturnType<typeof as>) => updateDoc(aliceAddress(db), { city: 'Suceava' })],
-    ['deleting', (db: ReturnType<typeof as>) => deleteDoc(aliceAddress(db))],
-  ])('refuses %s an address, even to the owner', async (_label, write) => {
-    await assertFails(write(as('alice')))
+    ['a sixth slot', () => setDoc(aliceAddress(as('alice'), '6'), newAddress())],
+    ['an id of its own', () => setDoc(aliceAddress(as('alice'), 'acasa'), newAddress())],
+    ['a missing phone', () => setDoc(aliceAddress(as('alice'), '4'), newAddress({ phone: null }))],
+    ['a price', () => setDoc(aliceAddress(as('alice'), '4'), newAddress({ totalBani: 1 }))],
+    ['a one-letter name', () => setDoc(aliceAddress(as('alice'), '4'), newAddress({ name: 'A' }))],
+    [
+      'a name too long',
+      () => setDoc(aliceAddress(as('alice'), '4'), newAddress({ name: 'A'.repeat(61) })),
+    ],
+    [
+      'spaces around a field',
+      () => setDoc(aliceAddress(as('alice'), '4'), newAddress({ city: ' Vama' })),
+    ],
+    [
+      'a no-break space at the edge',
+      () => setDoc(aliceAddress(as('alice'), '4'), newAddress({ name: 'Ana Pop\u00A0' })),
+    ],
+    [
+      'a line break',
+      () => setDoc(aliceAddress(as('alice'), '4'), newAddress({ street: 'Str. Bradului\n3' })),
+    ],
+    [
+      'a right-to-left override',
+      () => setDoc(aliceAddress(as('alice'), '4'), newAddress({ name: 'Ana\u202EPop' })),
+    ],
+    [
+      'a phone with +40',
+      () => setDoc(aliceAddress(as('alice'), '4'), newAddress({ phone: '+40722123456' })),
+    ],
+    [
+      'a phone of 9 digits',
+      () => setDoc(aliceAddress(as('alice'), '4'), newAddress({ phone: '072212345' })),
+    ],
+    [
+      'a 5-digit postal code',
+      () => setDoc(aliceAddress(as('alice'), '4'), newAddress({ postalCode: '72510' })),
+    ],
+    [
+      'a county not in the list',
+      () => setDoc(aliceAddress(as('alice'), '4'), newAddress({ county: 'Atlantida' })),
+    ],
+    [
+      'a time the client made up',
+      () =>
+        setDoc(aliceAddress(as('alice'), '4'), newAddress({ createdAt: Timestamp.fromMillis(0) })),
+    ],
+    [
+      'changing when it was created',
+      () => updateDoc(aliceAddress(as('alice')), { createdAt: Timestamp.fromMillis(0) }),
+    ],
+    ['an invalid change', () => updateDoc(aliceAddress(as('alice')), { phone: 'nu știu' })],
+    ['removing a field', () => setDoc(aliceAddress(as('alice')), { ...address })],
+  ])('refuses %s', async (_label, write) => {
+    // Slot 4 starts empty for each case, so every write is judged as the create it means to be.
+    await testEnv().withSecurityRulesDisabled((context) =>
+      deleteDoc(doc(context.firestore(), USERS_COLLECTION, 'alice', ADDRESSES_COLLECTION, '4')),
+    )
+    await assertFails(write())
+  })
+
+  it.each([
+    ['another shopper', 'bob'],
+    ['a visitor', null],
+  ])('refuses %s any write to them', async (_label, uid) => {
+    const db = as(uid)
+    await assertFails(setDoc(aliceAddress(db, '5'), newAddress()))
+    await assertFails(updateDoc(aliceAddress(db), { city: 'Vama' }))
+    await assertFails(deleteDoc(aliceAddress(db)))
+  })
+
+  it('caps slots and limits at the values the app uses', () => {
+    expect(ADDRESS_SLOTS).toEqual(['1', '2', '3', '4', '5'])
+    expect(COUNTIES).toHaveLength(42)
   })
 })
 

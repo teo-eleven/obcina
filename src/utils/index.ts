@@ -1,3 +1,4 @@
+export * from './addressSlots'
 export * from './accountName'
 export * from './authErrors'
 export * from './cart'

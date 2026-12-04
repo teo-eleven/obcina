@@ -9,6 +9,10 @@ export const STRETCHED_LINK = 'hover:text-afina-700 after:absolute after:inset-0
 export const PRIMARY_BUTTON =
   'bg-brad-700 text-crema-50 hover:bg-afina-700 rounded-full px-6 py-3 font-semibold transition'
 
+// The quieter choice next to a primary button (cancel, edit): outlined, same size and shape.
+export const SECONDARY_BUTTON =
+  'border-brad-700 text-brad-900 hover:bg-in-100 rounded-full border px-6 py-3 font-semibold transition'
+
 // A primary button that can't be used right now: `disabled` (sold out) or `aria-disabled` (stock
 // already in the cart, kept focusable). Solid colours, so the label keeps its contrast.
 export const DISABLED_BUTTON =

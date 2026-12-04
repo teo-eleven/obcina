@@ -14,11 +14,18 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // A shopper's saved addresses: only that shopper reads them. Writes open in 5.5, with checks.
+    // A shopper's saved delivery addresses (5.5): only that shopper reads and writes them. Ids are
+    // fixed slots, so nobody keeps more than five. Every field is checked on each write with the same
+    // limits as src/constants/address.ts (firebase/accountData.rules.test.ts keeps them in step).
     match /users/{uid}/addresses/{addressId} {
-      allow get: if isOwner(uid);
+      allow get, delete: if isOwner(uid);
       allow list: if isOwner(uid) && request.query.limit != null && request.query.limit <= 100;
-      allow write: if false;
+      allow create: if isOwner(uid) && addressId in ['1', '2', '3', '4', '5']
+        && hasAddressFields(request.resource.data)
+        && request.resource.data.createdAt == request.time;
+      allow update: if isOwner(uid)
+        && hasAddressFields(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt;
     }
 
     // The shopper's cart, kept with the account (5.4): only `current`, only by its owner. Rules can't
@@ -40,6 +47,31 @@ service cloud.firestore {
       allow list: if isSignedIn() && resource.data.uid == request.auth.uid
         && request.query.limit != null && request.query.limit <= 100;
       allow write: if false;
+    }
+
+    function isLine(value, min, max) {
+      return value is string && value.size() >= min && value.size() <= max
+        && value.matches('^\\S(.*\\S)?$')
+        && !value.matches('^\\p{Z}.*|.*\\p{Z}$')
+        && !value.matches('.*[\\p{Cc}\\p{Cf}\\p{Zl}\\p{Zp}].*');
+    }
+
+    function hasAddressFields(data) {
+      return data.keys().hasOnly(['name', 'phone', 'street', 'city', 'county', 'postalCode', 'createdAt'])
+        && data.keys().hasAll(['name', 'phone', 'street', 'city', 'county', 'postalCode', 'createdAt'])
+        && isLine(data.name, 2, 60)
+        && data.phone is string && data.phone.matches('^0[0-9]{9}$')
+        && isLine(data.street, 3, 120)
+        && isLine(data.city, 2, 60)
+        && data.postalCode is string && data.postalCode.matches('^[0-9]{6}$')
+        && data.county in [
+        'Alba', 'Arad', 'Argeș', 'Bacău', 'Bihor', 'Bistrița-Năsăud', 'Botoșani', 'Brașov',
+        'Brăila', 'București', 'Buzău', 'Caraș-Severin', 'Călărași', 'Cluj', 'Constanța',
+        'Covasna', 'Dâmbovița', 'Dolj', 'Galați', 'Giurgiu', 'Gorj', 'Harghita', 'Hunedoara',
+        'Ialomița', 'Iași', 'Ilfov', 'Maramureș', 'Mehedinți', 'Mureș', 'Neamț', 'Olt', 'Prahova',
+        'Satu Mare', 'Sălaj', 'Sibiu', 'Suceava', 'Teleorman', 'Timiș', 'Tulcea', 'Vaslui',
+        'Vâlcea', 'Vrancea'
+        ];
     }
 
     function isSignedIn() {

@@ -15,10 +15,9 @@ vi.mock('firebase/firestore/lite', () => ({
 }))
 
 const { query } = await import('firebase/firestore/lite')
-const { fetchMyOrders, fetchSavedAddresses } = await import('./accountData')
+const { fetchMyOrders } = await import('./accountData')
 
 const toDoc = (data: unknown, id: string) => ({ id, data: () => data })
-const address = { name: 'Ana Pop', street: 'Str. Bradului 3', city: 'Vama', county: 'Suceava' }
 const order = (createdAt: string, uid = 'ana') => ({
   uid,
   status: 'paid',
@@ -33,13 +32,6 @@ describe('account data', () => {
   })
   afterEach(() => {
     vi.restoreAllMocks()
-  })
-
-  it('reads only the signed-in shopper’s addresses, within a limit the rules accept', async () => {
-    getDocs.mockResolvedValue({ docs: [toDoc(address, 'a1')] })
-
-    await expect(fetchSavedAddresses()).resolves.toEqual([{ ...address, id: 'a1' }])
-    expect(query).toHaveBeenCalledWith({ collection: 'users/ana/addresses' }, { limit: 20 })
   })
 
   it('asks only for the shopper’s own orders and shows the newest first', async () => {
@@ -79,7 +71,6 @@ describe('account data', () => {
   it('refuses to read anything when nobody is signed in', async () => {
     currentAccountId.mockReturnValue(null)
 
-    await expect(fetchSavedAddresses()).rejects.toThrow(/signed-in/)
     await expect(fetchMyOrders()).rejects.toThrow(/signed-in/)
     expect(getDocs).not.toHaveBeenCalled()
   })
