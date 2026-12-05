@@ -126,17 +126,34 @@ const uniqueEmail = () => `e2e-${Date.now()}-${Math.random().toString(36).slice(
 
 /*
  * Creates a new account on the Auth emulator from /cont (already open) and waits until its cart is
- * saved (5.4), so the test may reload or leave right after. A fresh email each time.
+ * saved (5.4), so the test may reload or leave right after. A fresh email each time, returned for a
+ * later sign-in with E2E_PASSWORD.
  */
-export async function signUp(page: Page, name: string): Promise<void> {
+export async function signUp(page: Page, name: string): Promise<string> {
+  const email = uniqueEmail()
   await page.getByRole('tab', { name: 'Cont nou' }).click()
   // By name: while the tabs switch, the sign-in panel can still be in the page for a moment.
   const form = page.getByRole('tabpanel', { name: 'Cont nou' })
   await form.getByLabel('Nume', { exact: true }).fill(name)
-  await form.getByLabel('Email', { exact: true }).fill(uniqueEmail())
+  await form.getByLabel('Email', { exact: true }).fill(email)
   await form.getByLabel('Parolă', { exact: true }).fill(E2E_PASSWORD)
   await form.getByLabel('Confirmă parola', { exact: true }).fill(E2E_PASSWORD)
   const saved = accountCartSaved(page)
   await form.getByRole('button', { name: 'Creează contul' }).click()
   await saved
+  return email
 }
+
+/* Signs in with email and password from /cont (already open), waiting for the cart sync (5.4). */
+export async function signIn(page: Page, email: string): Promise<void> {
+  const form = page.getByRole('tabpanel', { name: 'Intră' })
+  await form.getByLabel('Email', { exact: true }).fill(email)
+  await form.getByLabel('Parolă', { exact: true }).fill(E2E_PASSWORD)
+  const saved = accountCartSaved(page)
+  await form.getByRole('button', { name: 'Intră în cont' }).click()
+  await saved
+}
+
+/* The cart this device holds, as the app saved it in localStorage. */
+export const deviceCart = (page: Page) =>
+  page.evaluate(() => JSON.parse(localStorage.getItem('obcina.cart.v1') ?? '[]') as unknown)
