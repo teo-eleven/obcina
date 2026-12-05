@@ -33,7 +33,9 @@ export function CartPageContents({ cart, onCorrected }: CartPageContentsProps) {
     focusNext.current = (cart[index + 1] ?? cart[index - 1])?.productId ?? null
     removeItem(productId)
   }
-  const products = state.status === 'ready' ? state.data : null
+  // While a product added elsewhere is being read, the list is incomplete: no correction yet, or
+  // that new line would be dropped as missing from the catalogue.
+  const products = state.status === 'ready' && !state.isRefreshing ? state.data : null
 
   // An external store write, so in an effect: one replace with every correction at once.
   useEffect(() => {

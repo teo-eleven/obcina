@@ -66,9 +66,11 @@ export function CartDrawerContents({ cart, onRemoved, onNavigate }: CartDrawerCo
   return (
     <div className="mt-6 flex flex-1 flex-col">
       <ul ref={list} aria-label={CART_TEXT.linesList} className="divide-in-100 divide-y">
-        {cart.map((line) => {
+        {cart.flatMap((line) => {
           const product = bySlug.get(line.productId)
-          return (
+          // Not read yet (a product just added elsewhere): it appears once read, never as missing.
+          if (!product && state.isRefreshing) return []
+          return [
             <li key={line.productId} className="py-4">
               <CartDrawerLine
                 productId={line.productId}
@@ -77,8 +79,8 @@ export function CartDrawerContents({ cart, onRemoved, onNavigate }: CartDrawerCo
                 onRemove={() => remove(line.productId, product?.name ?? UNAVAILABLE)}
                 onNavigate={onNavigate}
               />
-            </li>
-          )
+            </li>,
+          ]
         })}
       </ul>
       <CartTotals subtotal={subtotal} className="border-in-100 mt-6 border-t pt-4" />

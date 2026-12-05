@@ -179,6 +179,23 @@ describe('CartDrawer', () => {
       expect(fetchProductsBySlugs).toHaveBeenLastCalledWith([honey.slug, jam.slug, firHoney.slug])
     })
 
+    it('keeps showing the cart while a product added elsewhere is being read', async () => {
+      renderDrawer()
+      const list = await screen.findByRole('list', { name: 'Produse în coș' })
+      let answer: (products: unknown) => void = () => undefined
+      fetchProductsBySlugs.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
+
+      act(() => cartStore.addItem(firHoney.slug))
+
+      // No flash of "Se încarcă…", and the new line is not shown as missing from the catalogue.
+      expect(screen.queryByText('Se încarcă produsele…')).not.toBeInTheDocument()
+      expect(within(list).getByRole('link', { name: honey.name })).toBeInTheDocument()
+      expect(within(list).queryByText('Un produs care nu mai e în catalog')).not.toBeInTheDocument()
+
+      await act(async () => answer([honey, jam, firHoney]))
+      expect(await within(list).findByRole('link', { name: firHoney.name })).toBeInTheDocument()
+    })
+
     it('moves focus to the next line\'s "Scoate" after a removal', async () => {
       const user = userEvent.setup()
       renderDrawer()
