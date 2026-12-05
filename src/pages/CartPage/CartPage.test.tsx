@@ -106,6 +106,9 @@ describe('CartPage', () => {
 
       await act(async () => answer([honey, seaBuckthorn]))
       expect(await listItem(seaBuckthorn.name)).toBeInTheDocument()
+      // Read now, and in stock: nothing was corrected or dropped.
+      expect(screen.queryByText('Am actualizat coșul')).not.toBeInTheDocument()
+      expect(cartStore.getSnapshot().map((line) => line.productId)).toContain(seaBuckthorn.slug)
     })
 
     it('increases and decreases the quantity with + and −', async () => {

@@ -192,8 +192,32 @@ describe('CartDrawer', () => {
       expect(within(list).getByRole('link', { name: honey.name })).toBeInTheDocument()
       expect(within(list).queryByText('Un produs care nu mai e în catalog')).not.toBeInTheDocument()
 
+      // Its price isn't known yet, so neither is the total.
+      expect(screen.getByText('Se actualizează totalul…')).toBeInTheDocument()
+      expect(list).toHaveAttribute('aria-busy', 'true')
+
       await act(async () => answer([honey, jam, firHoney]))
       expect(await within(list).findByRole('link', { name: firHoney.name })).toBeInTheDocument()
+      expect(screen.queryByText('Se actualizează totalul…')).not.toBeInTheDocument()
+      expect(list).not.toHaveAttribute('aria-busy')
+      expect(text(rowOf('Subtotal')?.textContent)).toContain(
+        text(formatPrice(2 * honey.priceBani + jam.priceBani + firHoney.priceBani)),
+      )
+    })
+
+    it('shows the error when that read fails, and its loading state on retry', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => undefined)
+      renderDrawer()
+      await screen.findByRole('list', { name: 'Produse în coș' })
+      fetchProductsBySlugs
+        .mockRejectedValueOnce(new Error('offline'))
+        .mockReturnValueOnce(new Promise(() => undefined))
+
+      act(() => cartStore.addItem(firHoney.slug))
+      await userEvent.click(await screen.findByRole('button', { name: 'Încearcă din nou' }))
+
+      // The retry reads the same products: the old list doesn't come back as if nothing failed.
+      expect(screen.getByText('Se încarcă produsele…')).toBeInTheDocument()
     })
 
     it('moves focus to the next line\'s "Scoate" after a removal', async () => {

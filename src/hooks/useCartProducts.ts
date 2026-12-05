@@ -24,13 +24,31 @@ export function useCartProducts(cart: Cart): CartProducts {
   const state = useRemoteData(`the cart products ${requested.join(',')}`, () =>
     fetchProductsBySlugs(requested),
   )
-  // The last products read, kept on screen while a wider read is on its way.
-  const [shown, setShown] = useState<readonly Product[] | null>(null)
-  if (state.status === 'ready' && state.data !== shown) setShown(state.data)
+  // The last products read, and for which products: kept on screen only while a wider read is on
+  // its way.
+  const requestedKey = requested.join(',')
+  const [shown, setShown] = useState<{
+    readonly key: string
+    readonly data: readonly Product[]
+  } | null>(null)
+  if (state.status === 'ready' && state.data !== shown?.data) {
+    setShown({ key: requestedKey, data: state.data })
+  }
+  // Once the read of these products has failed, a retry is not a refresh: it shows it is loading.
+  const [failedKey, setFailedKey] = useState<string | null>(null)
+  if (state.status === 'error' && failedKey !== requestedKey) setFailedKey(requestedKey)
 
   if (state.status === 'ready') return { status: 'ready', data: state.data, isRefreshing: false }
-  if (state.status === 'loading' && shown) {
-    return { status: 'ready', data: shown, isRefreshing: true }
+  const isWiderRead = shown !== null && shown.key !== requestedKey && failedKey !== requestedKey
+  if (state.status === 'loading' && isWiderRead) {
+    return { status: 'ready', data: shown.data, isRefreshing: true }
   }
   return state
+}
+
+/** Whether some line's product is still being read: totals would leave it out. */
+export function hasUnreadLines(cart: Cart, products: CartProducts): boolean {
+  if (products.status !== 'ready' || !products.isRefreshing) return false
+  const read = new Set(products.data.map((product) => product.slug))
+  return cart.some((line) => !read.has(line.productId))
 }

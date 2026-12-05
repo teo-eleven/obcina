@@ -13,6 +13,7 @@ export const CART_TEXT = {
   seeShelves: 'Vezi ce avem în cămară',
   linesList: 'Produse în coș',
   loading: 'Se încarcă produsele…',
+  updatingTotals: 'Se actualizează totalul…',
   loadError: 'Nu am putut încărca produsele din coș.',
   drawerLoadError: 'Nu am putut deschide coșul. Verifică conexiunea și încearcă din nou.',
   remove: 'Scoate',
