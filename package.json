@@ -77,7 +77,7 @@
   },
   "overrides": {
     "@grpc/grpc-js": "1.13.7",
-    "websocket-driver": "0.8.2",
+    "websocket-driver": "0.8.3",
     "websocket-extensions": "0.2.0",
     "tar": "8.0.2",
     "ws": "8.23.0"

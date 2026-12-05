@@ -48,3 +48,6 @@ branch deschis odată (ADR 0008), și pe cel următor.
 - Actualizare 2026-12-04: `websocket-driver` trece la 0.8.2 pentru GHSA-j7r2-xppq-m353 (high, prin
   `firebase`; excepție de la regula de 2 săptămâni, aprobată de Teodor; issue #44, deschis de
   auditul zilnic).
+- Actualizare 2026-12-05: `websocket-driver` trece la 0.8.3 pentru GHSA-mxfr-rg9v-vp3c și
+  GHSA-pgmr-8h6h-x8vv (high, apărute după 0.8.2; excepție aprobată de Teodor). Pachetul nu ajunge în
+  aplicația construită (verificat în `dist/`): e cod de server Node din `@firebase/database`.
