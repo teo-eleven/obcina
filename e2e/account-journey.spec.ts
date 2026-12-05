@@ -1,4 +1,4 @@
-import { deviceCart, expect, signIn, signUp, test } from './fixtures'
+import { accountCartSaved, deviceCart, expect, signIn, signUp, test } from './fixtures'
 import type { Page } from '@playwright/test'
 
 /*
@@ -70,14 +70,17 @@ test('signs up from checkout, saves an address, and finds both again after signi
     'Vama, Suceava, 727610',
   )
 
-  // 5. A reload brings the session back without adding the cart to itself again.
+  // 5. A reload brings the session back and syncs again: once that sync has saved, the cart must
+  // still be the merged one (a doubling would show here), on the device and in the drawer.
+  const savedAfterReload = accountCartSaved(page)
   await page.reload()
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Finalizează comanda')
-  await expect(page.getByRole('list', { name: 'Adresele tale salvate' })).toBeVisible()
-  expect(await deviceCart(page)).toEqual(merged)
+  await savedAfterReload
+  await expect.poll(() => deviceCart(page)).toEqual(merged)
   await page
     .getByRole('banner')
     .getByRole('button', { name: /^Coș 3/ })
     .click()
-  await expect(page.getByRole('dialog')).toContainText('Dulceață de afine')
+  const drawer = page.getByRole('dialog')
+  await expect(drawer).toContainText('Dulceață de afine')
+  await expect(drawer).toContainText('Miere de tei')
 })
