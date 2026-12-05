@@ -2,7 +2,7 @@ import { CART_TEXT, CHECKOUT_PATH, PRIMARY_BUTTON } from '../../constants'
 import { useEffect, useRef } from 'react'
 import { Link } from 'react-router'
 import { CartTotals, LoadError } from '../../components'
-import { useCart, useCartProducts } from '../../hooks'
+import { hasUnreadLines, useCart, useCartProducts } from '../../hooks'
 import type { Cart, CartChange, Product } from '../../types'
 import { cartLimit, cartSubtotal, reconcileCart } from '../../utils'
 import { CartPageLine } from './CartPageLine'
@@ -33,7 +33,9 @@ export function CartPageContents({ cart, onCorrected }: CartPageContentsProps) {
     focusNext.current = (cart[index + 1] ?? cart[index - 1])?.productId ?? null
     removeItem(productId)
   }
-  const products = state.status === 'ready' ? state.data : null
+  // While a product added elsewhere is being read, the list is incomplete: no correction yet, or
+  // that new line would be dropped as missing from the catalogue.
+  const products = state.status === 'ready' && !state.isRefreshing ? state.data : null
 
   // An external store write, so in an effect: one replace with every correction at once.
   useEffect(() => {
@@ -62,12 +64,19 @@ export function CartPageContents({ cart, onCorrected }: CartPageContentsProps) {
   }
 
   const bySlug = new Map<string, Product>(state.data.map((product) => [product.slug, product]))
+  // A product added elsewhere is still being read: its price isn't known, so neither is the total.
+  const isUpdating = hasUnreadLines(cart, state)
   // Until the correction lands (next render), unknown lines count 0 and are not shown.
   const subtotal = cartSubtotal(cart, (productId) => bySlug.get(productId)?.priceBani ?? 0)
 
   return (
     <div className="mt-8 grid gap-10 md:grid-cols-[1fr_18rem]">
-      <ul ref={list} aria-label={CART_TEXT.linesList} className="divide-in-100 divide-y">
+      <ul
+        ref={list}
+        aria-label={CART_TEXT.linesList}
+        aria-busy={isUpdating || undefined}
+        className="divide-in-100 divide-y"
+      >
         {cart.flatMap((line) => {
           const product = bySlug.get(line.productId)
           if (!product) return []
@@ -84,7 +93,13 @@ export function CartPageContents({ cart, onCorrected }: CartPageContentsProps) {
         })}
       </ul>
       <div className="flex h-fit flex-col gap-4">
-        <CartTotals subtotal={subtotal} className="border-in-100 rounded-md border p-5" />
+        {isUpdating ? (
+          <output className="border-in-100 text-lemn-600 block rounded-md border p-5">
+            {CART_TEXT.updatingTotals}
+          </output>
+        ) : (
+          <CartTotals subtotal={subtotal} className="border-in-100 rounded-md border p-5" />
+        )}
         {/* Signed out, /comanda sends the shopper to sign in and back (RequireAccount). */}
         <Link to={CHECKOUT_PATH} className={`${PRIMARY_BUTTON} text-center`}>
           {CART_TEXT.checkout}

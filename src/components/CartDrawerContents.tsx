@@ -1,7 +1,7 @@
 import { CART_TEXT } from '../constants'
 import { useEffect, useRef } from 'react'
 import { Link } from 'react-router'
-import { useCart, useCartProducts } from '../hooks'
+import { hasUnreadLines, useCart, useCartProducts } from '../hooks'
 import type { Cart, Product } from '../types'
 import { cartSubtotal } from '../utils'
 import { CartDrawerLine } from './CartDrawerLine'
@@ -60,15 +60,24 @@ export function CartDrawerContents({ cart, onRemoved, onNavigate }: CartDrawerCo
   }
 
   const bySlug = new Map<string, Product>(state.data.map((product) => [product.slug, product]))
+  // A product added elsewhere is still being read: its price isn't known, so neither is the total.
+  const isUpdating = hasUnreadLines(cart, state)
   // Lines whose product left the catalogue are shown, and count 0 here (the /cos page removes them).
   const subtotal = cartSubtotal(cart, (productId) => bySlug.get(productId)?.priceBani ?? 0)
 
   return (
     <div className="mt-6 flex flex-1 flex-col">
-      <ul ref={list} aria-label={CART_TEXT.linesList} className="divide-in-100 divide-y">
-        {cart.map((line) => {
+      <ul
+        ref={list}
+        aria-label={CART_TEXT.linesList}
+        aria-busy={isUpdating || undefined}
+        className="divide-in-100 divide-y"
+      >
+        {cart.flatMap((line) => {
           const product = bySlug.get(line.productId)
-          return (
+          // Not read yet (a product just added elsewhere): it appears once read, never as missing.
+          if (!product && state.isRefreshing) return []
+          return [
             <li key={line.productId} className="py-4">
               <CartDrawerLine
                 productId={line.productId}
@@ -77,11 +86,17 @@ export function CartDrawerContents({ cart, onRemoved, onNavigate }: CartDrawerCo
                 onRemove={() => remove(line.productId, product?.name ?? UNAVAILABLE)}
                 onNavigate={onNavigate}
               />
-            </li>
-          )
+            </li>,
+          ]
         })}
       </ul>
-      <CartTotals subtotal={subtotal} className="border-in-100 mt-6 border-t pt-4" />
+      {isUpdating ? (
+        <output className="border-in-100 text-lemn-600 mt-6 block border-t pt-4">
+          {CART_TEXT.updatingTotals}
+        </output>
+      ) : (
+        <CartTotals subtotal={subtotal} className="border-in-100 mt-6 border-t pt-4" />
+      )}
       <Link
         to="/cos"
         onClick={onNavigate}

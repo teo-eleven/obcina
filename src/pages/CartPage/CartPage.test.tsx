@@ -92,6 +92,25 @@ describe('CartPage', () => {
       )
     })
 
+    it('keeps a product added elsewhere while it is being read, instead of dropping it', async () => {
+      renderPage()
+      await listItem(honey.name)
+      let answer: (products: unknown) => void = () => undefined
+      fetchProductsBySlugs.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
+
+      act(() => cartStore.addItem(seaBuckthorn.slug))
+
+      expect(screen.queryByText('Se încarcă produsele…')).not.toBeInTheDocument()
+      expect(cartStore.getSnapshot().map((line) => line.productId)).toContain(seaBuckthorn.slug)
+      expect(screen.queryByText('Am actualizat coșul')).not.toBeInTheDocument()
+
+      await act(async () => answer([honey, seaBuckthorn]))
+      expect(await listItem(seaBuckthorn.name)).toBeInTheDocument()
+      // Read now, and in stock: nothing was corrected or dropped.
+      expect(screen.queryByText('Am actualizat coșul')).not.toBeInTheDocument()
+      expect(cartStore.getSnapshot().map((line) => line.productId)).toContain(seaBuckthorn.slug)
+    })
+
     it('increases and decreases the quantity with + and −', async () => {
       const user = userEvent.setup()
       renderPage()
