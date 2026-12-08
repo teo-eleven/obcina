@@ -11,12 +11,15 @@ describe('settle', () => {
 
   it('turns a failed read into an error the page can retry, and logs the cause', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => undefined)
-    const cause = new Error('offline')
+    const cause = Object.assign(new Error('offline at https://firestore.googleapis.com/v1/x'), {
+      code: 'unavailable',
+    })
 
     await expect(settle('the shelf', () => Promise.reject(cause))).resolves.toEqual({
       status: 'error',
     })
-    expect(log).toHaveBeenCalledWith('Could not load the shelf:', cause)
+    // The reason only: the whole error would put its URL and the project id in the console.
+    expect(log).toHaveBeenCalledWith('Could not load the shelf: unavailable')
     log.mockRestore()
   })
 })

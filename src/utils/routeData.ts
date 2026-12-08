@@ -1,6 +1,7 @@
 import type { ShouldRevalidateFunctionArgs } from 'react-router'
 import { CATEGORIES } from '../constants'
 import type { Settled } from '../types'
+import { loadErrorReason } from './loadErrorReason'
 
 /** Runs a read for a route loader; a failure becomes an error the page offers to retry. */
 export function settle<T>(label: string, load: () => Promise<T>): Promise<Settled<T>> {
@@ -8,7 +9,7 @@ export function settle<T>(label: string, load: () => Promise<T>): Promise<Settle
     (data) => ({ status: 'ready', data }),
     (error: unknown) => {
       // The page shows a plain message; the cause (offline, permission-denied...) goes here.
-      console.error(`Could not load ${label}:`, error)
+      console.error(`Could not load ${label}: ${loadErrorReason(error)}`)
       return { status: 'error' }
     },
   )
