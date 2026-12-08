@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
 import type { Product } from '../types'
+import { loadErrorReason } from '../utils'
 
 export type SearchCatalogue =
   | { readonly status: 'idle' | 'loading' | 'error' }
@@ -25,7 +26,7 @@ export function useSearchCatalogue(): { catalogue: SearchCatalogue; load: () => 
     loadCatalogue().then(
       (products) => setCatalogue({ status: 'ready', products }),
       (error: unknown) => {
-        console.error('Could not load the search catalogue:', error)
+        console.error(`Could not load the search catalogue: ${loadErrorReason(error)}`)
         isBusyOrDone.current = false
         setCatalogue({ status: 'error' })
       },

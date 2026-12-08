@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useEffectEvent, useState } from 'react'
+import { loadErrorReason } from '../utils'
 
 export type RemoteData<T> =
   | { readonly status: 'loading' }
@@ -28,7 +29,7 @@ export function useRemoteData<T>(key: string, load: () => Promise<T>): RemoteDat
       (error: unknown) => {
         if (!isCurrent) return
         // The page shows a plain message; the cause (offline, permission-denied...) goes here.
-        console.error(`Could not load ${key}:`, error)
+        console.error(`Could not load ${key}: ${loadErrorReason(error)}`)
         setSettled({ request, result: { status: 'error' } })
       },
     )

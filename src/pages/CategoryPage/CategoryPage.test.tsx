@@ -142,7 +142,8 @@ describe('CategoryPage', () => {
     expect(await screen.findByRole('list', { name: 'Produse' })).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     expect(fetchCategoryProducts).toHaveBeenCalledTimes(2)
-    expect(error).toHaveBeenCalledWith(expect.stringContaining('miere'), expect.any(Error))
+    // Only the reason is logged, never the whole error (its URL and the project id).
+    expect(error).toHaveBeenCalledWith(expect.stringMatching(/miere.*: Error$/))
   })
 
   it('keeps keyboard focus on the shelf after retrying', async () => {

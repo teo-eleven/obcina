@@ -93,6 +93,8 @@ describe('useRemoteData', () => {
     )
 
     await waitFor(() => expect(result.current.status).toBe('error'))
-    expect(error).toHaveBeenCalledWith(expect.stringContaining('product:miere-de-tei'), failure)
+    expect(error).toHaveBeenCalledWith(expect.stringContaining('product:miere-de-tei'))
+    // Only the reason, never the whole error (its URL and the project id).
+    expect(error.mock.calls[0]).toHaveLength(1)
   })
 })
