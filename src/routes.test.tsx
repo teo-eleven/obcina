@@ -2,7 +2,7 @@ import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { RouteObject } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { Layout, RouteError } from './components'
+import { Layout, RequireAccount, RouteError } from './components'
 import { routes } from './routes'
 import { SEED_PRODUCTS } from './constants/seedProducts'
 import { fetchCategoryProducts, fetchProduct } from './services'
@@ -209,5 +209,36 @@ describe('app routes', () => {
     expect(router.state.location.pathname).toBe('/')
     expect(router.state.location.hash).toBe('#categorii')
     expect(document.getElementById('categorii')).not.toBeNull()
+  })
+})
+
+/** Every route with its full path, and the guard elements above it. */
+function flatten(list: readonly RouteObject[], parent = '', guards: unknown[] = []) {
+  return list.flatMap((route): { path: string; route: RouteObject; guards: unknown[] }[] => {
+    const path = route.index ? parent : [parent, route.path].filter(Boolean).join('/')
+    const above = route.element ? [...guards, route.element] : guards
+    const self = route.path || route.index ? [{ path: `/${path}`, route, guards }] : []
+    return [...self, ...flatten(route.children ?? [], path, above)]
+  })
+}
+
+const allRoutes = flatten(routes)
+const isGuarded = (guards: unknown[]) =>
+  guards.some((element) => (element as { type?: unknown } | null)?.type === RequireAccount)
+
+describe('lazy pages and guards', () => {
+  it.each(allRoutes.filter(({ route }) => route.lazy).map(({ path, route }) => [path, route]))(
+    'loads the page for %s on demand',
+    async (_path, route) => {
+      const loaded = await (route.lazy as () => Promise<RouteObject>)()
+
+      expect(loaded.Component ?? loaded.element).toBeTruthy()
+    },
+  )
+
+  it('keeps the shopper’s own pages behind RequireAccount, and only those', () => {
+    const guarded = allRoutes.filter(({ guards }) => isGuarded(guards)).map(({ path }) => path)
+
+    expect(guarded.toSorted()).toEqual(['/comanda', '/cont/comenzi'])
   })
 })
