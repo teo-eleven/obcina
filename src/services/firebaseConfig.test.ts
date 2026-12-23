@@ -151,15 +151,25 @@ describe('assertEmulatorOnly', () => {
 describe('readRecaptchaSiteKey', () => {
   it('reads a site key, trimmed', () => {
     expect(
-      readRecaptchaSiteKey({ VITE_RECAPTCHA_SITE_KEY: ' 6LcA1b2c3d4e5f6g7h8i9j0kLmNo \n' }),
+      readRecaptchaSiteKey({
+        VITE_RECAPTCHA_ENTERPRISE_SITE_KEY: ' 6LcA1b2c3d4e5f6g7h8i9j0kLmNo \n',
+      }),
     ).toBe('6LcA1b2c3d4e5f6g7h8i9j0kLmNo')
   })
 
   it.each([
     ['nothing set', {}],
-    ['an empty value', { VITE_RECAPTCHA_SITE_KEY: '  ' }],
-    ['text that is not a key', { VITE_RECAPTCHA_SITE_KEY: '6Lc key with spaces and <tags>' }],
-    ['a value too short', { VITE_RECAPTCHA_SITE_KEY: '6Lc123' }],
+    ['an empty value', { VITE_RECAPTCHA_ENTERPRISE_SITE_KEY: '  ' }],
+    [
+      'text that is not a key',
+      { VITE_RECAPTCHA_ENTERPRISE_SITE_KEY: '6Lc key with spaces and <tags>' },
+    ],
+    ['a value too short', { VITE_RECAPTCHA_ENTERPRISE_SITE_KEY: '6Lc123' }],
+    // The classic v3 key tried first: Firebase no longer accepts it, so it must not start App Check.
+    [
+      'a key under the old classic name',
+      { VITE_RECAPTCHA_SITE_KEY: '6LcA1b2c3d4e5f6g7h8i9j0kLmNo' },
+    ],
   ])('gives null for %s', (_label, env) => {
     expect(readRecaptchaSiteKey(env)).toBeNull()
   })

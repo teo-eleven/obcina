@@ -22,7 +22,7 @@ describe('startAppCheck', () => {
   })
 
   it('starts reCAPTCHA Enterprise with token refresh when a site key is set', () => {
-    expect(startAppCheck(app, { VITE_RECAPTCHA_SITE_KEY: SITE_KEY })).toBe(true)
+    expect(startAppCheck(app, { VITE_RECAPTCHA_ENTERPRISE_SITE_KEY: SITE_KEY })).toBe(true)
 
     expect(initializeAppCheck).toHaveBeenCalledWith(app, {
       provider: expect.objectContaining({ siteKey: SITE_KEY }),
@@ -31,9 +31,12 @@ describe('startAppCheck', () => {
   })
 
   it.each([
-    ['on the emulators', { VITE_USE_EMULATORS: 'true', VITE_RECAPTCHA_SITE_KEY: SITE_KEY }],
+    [
+      'on the emulators',
+      { VITE_USE_EMULATORS: 'true', VITE_RECAPTCHA_ENTERPRISE_SITE_KEY: SITE_KEY },
+    ],
     ['without a site key', {}],
-    ['with a malformed site key', { VITE_RECAPTCHA_SITE_KEY: 'not a key <script>' }],
+    ['with a malformed site key', { VITE_RECAPTCHA_ENTERPRISE_SITE_KEY: 'not a key <script>' }],
   ])('does not start %s', (_label, env) => {
     expect(startAppCheck(app, env)).toBe(false)
     expect(initializeAppCheck).not.toHaveBeenCalled()
@@ -45,7 +48,7 @@ describe('startAppCheck', () => {
       throw new Error('already initialized')
     })
 
-    expect(startAppCheck(app, { VITE_RECAPTCHA_SITE_KEY: SITE_KEY })).toBe(false)
+    expect(startAppCheck(app, { VITE_RECAPTCHA_ENTERPRISE_SITE_KEY: SITE_KEY })).toBe(false)
     expect(warn).toHaveBeenCalled()
   })
 })

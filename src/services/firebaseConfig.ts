@@ -76,10 +76,14 @@ export function readFirebaseConfig(
 // is a mistake: only the characters a site key has, at a sane length.
 const SITE_KEY_PATTERN = /^[\w-]{20,100}$/
 
-/** The reCAPTCHA Enterprise site key for App Check (PLAN 6.1), or null when none is set or it is malformed. */
+/**
+ * The reCAPTCHA Enterprise site key for App Check (PLAN 6.1), or null when none is set or it is
+ * malformed. Named apart from the classic v3 key tried first, so a classic key still set somewhere is
+ * ignored instead of failing every token exchange.
+ */
 export function readRecaptchaSiteKey(
   env: Readonly<Record<string, string | undefined>>,
 ): string | null {
-  const key = env.VITE_RECAPTCHA_SITE_KEY?.trim() ?? ''
+  const key = env.VITE_RECAPTCHA_ENTERPRISE_SITE_KEY?.trim() ?? ''
   return SITE_KEY_PATTERN.test(key) ? key : null
 }

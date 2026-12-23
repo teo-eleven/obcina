@@ -20,7 +20,7 @@ function stubValidEnv() {
   // .env.local is loaded in tests too; pin the flag off so these cover the real-project path.
   vi.stubEnv('VITE_USE_EMULATORS', '')
   // The same for App Check: a site key in .env.local must not reach these tests.
-  vi.stubEnv('VITE_RECAPTCHA_SITE_KEY', '')
+  vi.stubEnv('VITE_RECAPTCHA_ENTERPRISE_SITE_KEY', '')
 }
 
 // resetModules re-runs the vi.mock factories, so every load gets fresh mocks and a fresh `db`.
