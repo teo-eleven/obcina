@@ -6,6 +6,7 @@ const fakeApp = { name: 'fake-app' }
 const fakeDb = { type: 'fake-firestore' }
 
 vi.mock('firebase/app', () => ({ initializeApp: vi.fn(() => fakeApp) }))
+vi.mock('./appCheck', () => ({ startAppCheck: vi.fn(() => true) }))
 vi.mock('firebase/firestore/lite', () => ({
   getFirestore: vi.fn(() => fakeDb),
   connectFirestoreEmulator: vi.fn(),
@@ -18,6 +19,8 @@ function stubValidEnv() {
   vi.stubEnv('VITE_FIREBASE_APP_ID', '1:123:web:test-app-id')
   // .env.local is loaded in tests too; pin the flag off so these cover the real-project path.
   vi.stubEnv('VITE_USE_EMULATORS', '')
+  // The same for App Check: a site key in .env.local must not reach these tests.
+  vi.stubEnv('VITE_RECAPTCHA_ENTERPRISE_SITE_KEY', '')
 }
 
 // resetModules re-runs the vi.mock factories, so every load gets fresh mocks and a fresh `db`.
@@ -26,13 +29,26 @@ async function loadModules() {
   vi.resetModules()
   const app = await import('firebase/app')
   const firestore = await import('firebase/firestore/lite')
+  const appCheck = await import('./appCheck')
   const firebase = await import('./firebase')
-  return { app, firestore, firebase }
+  return { app, firestore, appCheck, firebase }
 }
 
 describe('getDb', () => {
   afterEach(() => {
     vi.unstubAllEnvs()
+  })
+
+  it('starts App Check on the real project, right after creating the app', async () => {
+    stubValidEnv()
+    const { app, appCheck, firebase } = await loadModules()
+
+    firebase.getDb()
+
+    expect(appCheck.startAppCheck).toHaveBeenCalledWith(fakeApp, expect.any(Object))
+    expect(vi.mocked(appCheck.startAppCheck).mock.invocationCallOrder[0]).toBeGreaterThan(
+      vi.mocked(app.initializeApp).mock.invocationCallOrder[0] ?? Infinity,
+    )
   })
 
   it('does not initialise Firebase on import', async () => {
