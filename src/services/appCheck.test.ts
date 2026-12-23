@@ -3,7 +3,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const initializeAppCheck = vi.hoisted(() => vi.fn())
 vi.mock('firebase/app-check', () => ({
   initializeAppCheck,
-  ReCaptchaV3Provider: vi.fn(function ReCaptchaV3Provider(this: { siteKey?: string }, key: string) {
+  ReCaptchaEnterpriseProvider: vi.fn(function ReCaptchaEnterpriseProvider(
+    this: { siteKey?: string },
+    key: string,
+  ) {
     this.siteKey = key
   }),
 }))
@@ -18,7 +21,7 @@ describe('startAppCheck', () => {
     vi.clearAllMocks()
   })
 
-  it('starts reCAPTCHA v3 with token refresh when a site key is set', () => {
+  it('starts reCAPTCHA Enterprise with token refresh when a site key is set', () => {
     expect(startAppCheck(app, { VITE_RECAPTCHA_SITE_KEY: SITE_KEY })).toBe(true)
 
     expect(initializeAppCheck).toHaveBeenCalledWith(app, {

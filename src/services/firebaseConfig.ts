@@ -72,11 +72,11 @@ export function readFirebaseConfig(
   return config
 }
 
-// A reCAPTCHA v3 site key is public (it is sent to every visitor), but anything else in the variable
+// A reCAPTCHA Enterprise site key is public (it is sent to every visitor), but anything else in the variable
 // is a mistake: only the characters a site key has, at a sane length.
 const SITE_KEY_PATTERN = /^[\w-]{20,100}$/
 
-/** The reCAPTCHA v3 site key for App Check (PLAN 6.1), or null when none is set or it is malformed. */
+/** The reCAPTCHA Enterprise site key for App Check (PLAN 6.1), or null when none is set or it is malformed. */
 export function readRecaptchaSiteKey(
   env: Readonly<Record<string, string | undefined>>,
 ): string | null {
