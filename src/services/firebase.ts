@@ -2,6 +2,7 @@ import { initializeApp, type FirebaseApp } from 'firebase/app'
 // Firestore Lite (PLAN 3.8): plain REST reads, no realtime listeners and no offline cache, which the
 // shop never uses; a far smaller download than the full SDK.
 import { connectFirestoreEmulator, getFirestore, type Firestore } from 'firebase/firestore/lite'
+import { startAppCheck } from './appCheck'
 import { EMULATOR_CONFIG, readFirebaseConfig, usesEmulators } from './firebaseConfig'
 import { EMULATOR_HOST, FIRESTORE_EMULATOR_PORT } from '../constants'
 
@@ -12,7 +13,12 @@ let db: Firestore | undefined
 
 function createApp(): FirebaseApp {
   const env = import.meta.env
-  if (!usesEmulators(env)) return initializeApp(readFirebaseConfig(env))
+  if (!usesEmulators(env)) {
+    const created = initializeApp(readFirebaseConfig(env))
+    // Before the first Firestore or Auth request, so each one can carry an App Check token.
+    startAppCheck(created, env)
+    return created
+  }
   // A flag leaked into the Vercel build would point every visitor at their own 127.0.0.1; say so
   // instead. Builds with --mode emulators (E2E against a production bundle) stay allowed.
   if (env.MODE === 'production') {

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { assertEmulatorOnly, readFirebaseConfig, usesEmulators } from './firebaseConfig'
+import {
+  assertEmulatorOnly,
+  readFirebaseConfig,
+  readRecaptchaSiteKey,
+  usesEmulators,
+} from './firebaseConfig'
 import { EMULATOR_PROJECT_ID } from '../constants'
 
 const VALID_ENV = {
@@ -140,5 +145,22 @@ describe('assertEmulatorOnly', () => {
         EMULATOR_PROJECT_ID,
       ),
     ).not.toThrow(/secret-sa/)
+  })
+})
+
+describe('readRecaptchaSiteKey', () => {
+  it('reads a site key, trimmed', () => {
+    expect(
+      readRecaptchaSiteKey({ VITE_RECAPTCHA_SITE_KEY: ' 6LcA1b2c3d4e5f6g7h8i9j0kLmNo \n' }),
+    ).toBe('6LcA1b2c3d4e5f6g7h8i9j0kLmNo')
+  })
+
+  it.each([
+    ['nothing set', {}],
+    ['an empty value', { VITE_RECAPTCHA_SITE_KEY: '  ' }],
+    ['text that is not a key', { VITE_RECAPTCHA_SITE_KEY: '6Lc key with spaces and <tags>' }],
+    ['a value too short', { VITE_RECAPTCHA_SITE_KEY: '6Lc123' }],
+  ])('gives null for %s', (_label, env) => {
+    expect(readRecaptchaSiteKey(env)).toBeNull()
   })
 })
