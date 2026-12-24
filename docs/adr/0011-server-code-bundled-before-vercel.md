@@ -21,12 +21,15 @@ cere 24), iar o adresă `/api/` inexistentă primea pagina magazinului.
   `export { GET } from '../dist-api/<nume>.js'`.
 - `npm run build:api` (Vite, fără dependență nouă) împachetează câte un fișier pe funcție în
   `dist-api/`; pachetele din `node_modules` rămân importuri și sunt copiate de Vercel.
+- Nimic din mediu nu e scris în pachet (`envDir`, `envPrefix`): secretele se citesc din `process.env`.
 - Pe Vercel rulează în `installCommand`, singurul pas garantat înaintea funcțiilor.
 - `npm run check:api` (și în CI) încarcă fiecare funcție în Node simplu, ca serverul.
 - `engines` e `^24.12.0`, iar rewrite-ul SPA nu mai prinde `/api/`.
 - `firebase-admin` aduce în auditul de producție 7 alerte moderate din pachete Google. Reparate prin
   `overrides`, cu versiuni mai vechi de 2 săptămâni: `fast-xml-parser` 5.12.1, `fast-xml-builder`
-  1.3.2, `gaxios@7` 7.3.1, `google-gax` 5.0.4 (doar sub `@google-cloud/firestore-api`).
+  1.3.2, `gaxios@7` 7.3.1, `google-gax` 5.0.4 (doar sub `@google-cloud/firestore-api`). Ultima e o
+  retrogradare față de 5.0.8: 5.0.5–5.0.8 sunt afectate și nu există încă 5.0.9; seed-ul din E2E scrie
+  cu ea în emulator, iar la 6.3 citirile din Firestore o acoperă și pe server.
 
 ## Consequences
 

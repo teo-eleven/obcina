@@ -86,7 +86,7 @@ describe('vercel.json', () => {
   // dist-api/ by the install command (it runs before Vercel looks at api/).
   it('bundles the server code before the functions are built, and api/ only points at it', () => {
     expect(config.installCommand).toBe('npm ci && npm run build:api')
-    const files = readdirSync(join(process.cwd(), 'api'))
+    const files = readdirSync(join(process.cwd(), 'api')).filter((file) => file.endsWith('.js'))
     expect(files).toContain('health.js')
     for (const file of files) {
       const code = readFileSync(join(process.cwd(), 'api', file), 'utf8')
@@ -99,5 +99,11 @@ describe('vercel.json', () => {
       engines: { node: string }
     }
     expect(engines.node).toMatch(/^\^24\./)
+  })
+
+  it('bakes nothing from the environment into the server code', async () => {
+    const { default: apiConfig } = await import('../../config/vite.api.config')
+
+    expect(apiConfig).toMatchObject({ envDir: false, envPrefix: 'NEVER_INLINED_' })
   })
 })
