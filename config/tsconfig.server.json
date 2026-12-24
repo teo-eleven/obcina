@@ -1,0 +1,10 @@
+{
+  // The server functions (server/): Node only, so a browser global such as `window` is a type error.
+  "extends": "./tsconfig.node.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "../node_modules/.tmp/tsconfig.server.tsbuildinfo",
+    "lib": ["ES2023"]
+  },
+  "include": ["../server"],
+  "exclude": ["../server/**/*.test.ts"]
+}

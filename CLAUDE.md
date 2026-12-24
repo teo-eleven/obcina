@@ -18,6 +18,7 @@ pentru oameni): `CONTRIBUTING.md`.
 - `npm run test:rules` — regulile Firestore în emulator (Java 21+; nu intră în `npm run check`, rulează în CI)
 - `npm run build` — build de producție
 - `npm run check:bundle` — după build: zod și Firebase nu au voie în fragmentul principal (rulează în CI)
+- `npm run check:api` — împachetează funcțiile de server și le încarcă în Node simplu, ca Vercel (rulează în CI)
 - `npm run test:e2e` — Playwright (Chromium + WebKit, desktop + telefon) pe un build `--mode emulators`; pornește singur emulatorul Firestore (Java 21+) sau îl refolosește pe cel deschis, și face seed (lasă în `dist/` un build de emulator; `npm run build` îl reface)
 - `npm run images` — imaginile din `public/images/` (WebP), din originalele din `assets/` sau desene provizorii
 - `npm run lighthouse` — Lighthouse pe mobil, pică sub praguri; rapoarte în `lighthouse-report/`
@@ -48,7 +49,9 @@ Vercel (`api/` = funcții de server) · Stripe Checkout în mod test · Vitest +
   în rădăcină, unde îl caută Firebase CLI)
 - `config/` — `tsconfig.app` / `.test` / `.node` (rădăcina are doar `tsconfig.json`, care le leagă);
   Prettier e configurat în `package.json`; `.oxlintrc.json` rămâne în rădăcină, unde îl găsesc editoarele
-- `scripts/` — unelte Node (seed, imagini, Lighthouse); `api/` — funcții Vercel (din F6)
+- `scripts/` — unelte Node (seed, imagini, Lighthouse)
+- `server/` — codul funcțiilor Vercel, cu testele alături; `api/<nume>.js` doar îl re-exportă, împachetat în
+  `dist-api/` (ADR 0011)
 
 Testele stau lângă fișierul testat: `Foo.tsx` + `Foo.test.tsx`.
 

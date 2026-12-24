@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
@@ -10,6 +10,7 @@ interface Header {
   readonly value: string
 }
 interface VercelConfig {
+  readonly installCommand?: string
   readonly rewrites: readonly { readonly source: string; readonly destination: string }[]
   readonly headers: readonly { readonly source: string; readonly headers: readonly Header[] }[]
 }
@@ -66,11 +67,37 @@ describe('vercel.json', () => {
     const matches = (path: string) => new RegExp(`^${rewrite?.source}$`).test(path)
 
     expect(rewrite?.destination).toBe('/index.html')
-    for (const path of ['/produs/miere-de-tei', '/cont/comenzi', '/', '/%E0%A4%A']) {
+    for (const path of ['/produs/miere-de-tei', '/cont/comenzi', '/', '/apicultura', '/%E0%A4%A']) {
       expect(matches(path), path).toBe(true)
     }
-    for (const path of ['/assets/index-abc.js', '/images/miere.webp', '/icons/google.svg']) {
+    for (const path of [
+      '/api/health',
+      '/api/nu-exista',
+      '/assets/index-abc.js',
+      '/images/miere.webp',
+      '/icons/google.svg',
+    ]) {
       expect(matches(path), path).toBe(false)
     }
+  })
+
+  // Vercel compiles each file in api/ on its own, without bundling, so an extensionless import from
+  // src/ builds fine and then fails at run time. The real code lives in server/, bundled into
+  // dist-api/ by the install command (it runs before Vercel looks at api/).
+  it('bundles the server code before the functions are built, and api/ only points at it', () => {
+    expect(config.installCommand).toBe('npm ci && npm run build:api')
+    const files = readdirSync(join(process.cwd(), 'api'))
+    expect(files).toContain('health.js')
+    for (const file of files) {
+      const code = readFileSync(join(process.cwd(), 'api', file), 'utf8')
+      expect(code, file).toMatch(new RegExp(`from '\\.\\./dist-api/${file.replace('.', '\\.')}'`))
+    }
+  })
+
+  it('runs the functions on Node 24 (ADR 0005): an open range would take the newest major', () => {
+    const { engines } = JSON.parse(readFileSync(join(process.cwd(), 'package.json'), 'utf8')) as {
+      engines: { node: string }
+    }
+    expect(engines.node).toMatch(/^\^24\./)
   })
 })

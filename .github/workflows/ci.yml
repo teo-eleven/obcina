@@ -52,6 +52,10 @@ jobs:
       - name: Entry chunk stays light
         run: npm run check:bundle
 
+      # Vercel says "success" for a function that cannot start; load each one as the server will.
+      - name: Server functions load in plain Node
+        run: npm run check:api
+
   rules:
     runs-on: ubuntu-latest
     timeout-minutes: 10

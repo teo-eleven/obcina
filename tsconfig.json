@@ -9,6 +9,9 @@
     },
     {
       "path": "./config/tsconfig.node.json"
+    },
+    {
+      "path": "./config/tsconfig.server.json"
     }
   ]
 }
