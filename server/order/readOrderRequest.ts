@@ -1,16 +1,8 @@
 import { z } from 'zod/mini'
 import { ADDRESS_SLOTS, MAX_CART_LINES, MAX_LINE_QUANTITY } from '../../src/constants'
 import { slugSchema } from '../../src/schemas'
-import type { AddressSlot, Cart } from '../../src/types'
+import type { OrderRequest } from '../../src/types'
 import { OrderError } from './OrderError'
-
-/** What the checkout page sends: the server looks up everything else. */
-export interface OrderRequest {
-  /** Made once per checkout, so a retry finds the order already placed. */
-  readonly requestId: string
-  readonly addressId: AddressSlot
-  readonly lines: Cart
-}
 
 /** A full 50-line order is under 6 KB of JSON; nothing larger is read. */
 export const MAX_ORDER_BODY_BYTES = 8192

@@ -2,7 +2,8 @@ import { ConfigError } from '../ConfigError'
 import { siteOrigin } from '../http/siteOrigin'
 import { OrderError } from './OrderError'
 import type { Buyer, PlacedOrder } from './placeOrder'
-import { readOrderRequest, type OrderRequest } from './readOrderRequest'
+import type { OrderRequest } from '../../src/types'
+import { readOrderRequest } from './readOrderRequest'
 
 interface Account {
   readonly uid: string

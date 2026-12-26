@@ -1,14 +1,4 @@
-/** Why an order was refused; the page turns the code into a Romanian message. */
-export type OrderErrorCode =
-  | 'invalid-request'
-  | 'too-large'
-  | 'signed-out'
-  | 'forbidden-origin'
-  | 'unknown-address'
-  | 'unknown-product'
-  | 'insufficient-stock'
-  | 'order-closed'
-  | 'too-many-orders'
+import type { OrderErrorCode } from '../../src/types'
 
 const STATUS: Record<OrderErrorCode, number> = {
   'invalid-request': 400,
@@ -20,6 +10,7 @@ const STATUS: Record<OrderErrorCode, number> = {
   'unknown-product': 409,
   'insufficient-stock': 409,
   'order-closed': 409,
+  'already-paid': 409,
   'too-many-orders': 429,
 }
 

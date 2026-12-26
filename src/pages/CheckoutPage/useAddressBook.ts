@@ -20,24 +20,26 @@ export function useAddressBook() {
   const apply = (change: (list: readonly SavedAddress[]) => readonly SavedAddress[]) =>
     setChanged((previous) => bySlot(change(previous ?? loaded ?? [])))
 
-  async function addIn(list: readonly SavedAddress[], address: AddressInput): Promise<void> {
+  async function addIn(list: readonly SavedAddress[], address: AddressInput): Promise<AddressSlot> {
     const slot = freeAddressSlot(list)
     if (!slot) throw new Error('Every address slot is taken.')
     await addAddress(slot, address)
     apply((current) => [...current, { ...address, id: slot }])
+    return slot
   }
 
   /**
    * Adds in the first free slot. If another tab took that slot meanwhile, the rules refuse the
    * write: the list is read again and the next free slot is tried once.
+   * Gives the slot the address went into.
    */
-  async function add(address: AddressInput): Promise<void> {
+  async function add(address: AddressInput): Promise<AddressSlot> {
     try {
-      await addIn(addresses ?? [], address)
+      return await addIn(addresses ?? [], address)
     } catch {
       const fresh = await fetchSavedAddresses()
       setChanged(fresh)
-      await addIn(fresh, address)
+      return addIn(fresh, address)
     }
   }
 
@@ -53,3 +55,5 @@ export function useAddressBook() {
 
   return { remote, addresses, add, update, remove }
 }
+
+export type AddressBook = ReturnType<typeof useAddressBook>

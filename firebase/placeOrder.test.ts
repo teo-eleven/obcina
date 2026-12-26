@@ -3,7 +3,7 @@ import { getFirestore, type Firestore } from 'firebase-admin/firestore'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { countAttempt, MAX_ATTEMPTS_PER_WINDOW } from '../server/order/countAttempt'
 import { placeOrder } from '../server/order/placeOrder'
-import type { OrderRequest } from '../server/order/readOrderRequest'
+import type { OrderRequest } from '../src/types/checkout'
 import {
   EMULATOR_HOST,
   EMULATOR_PROJECT_ID,
@@ -95,7 +95,7 @@ describe('placeOrder', () => {
   })
 
   it.each([
-    ['is no longer pending', { status: 'paid' }, 1],
+    ['expired', { status: 'expired' }, 1],
     ['has a payment page about to expire', { status: 'pending' }, 26],
   ])('refuses to reopen an order that %s', async (_label, change, minutes) => {
     const { id } = await placeOrder(db, buyer(), request(), NOW)
@@ -103,6 +103,16 @@ describe('placeOrder', () => {
 
     await expect(placeOrder(db, buyer(), request(), later(minutes))).rejects.toMatchObject({
       code: 'order-closed',
+      status: 409,
+    })
+  })
+
+  it('tells a paid order apart, so the buyer is not asked to pay again', async () => {
+    const { id } = await placeOrder(db, buyer(), request(), NOW)
+    await db.doc(`orders/${id}`).update({ status: 'paid' })
+
+    await expect(placeOrder(db, buyer(), request(), later(40))).rejects.toMatchObject({
+      code: 'already-paid',
       status: 409,
     })
   })

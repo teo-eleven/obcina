@@ -30,6 +30,7 @@ export const ADDRESS_TEXT = {
   remove: 'Șterge',
   removeLabel: (name: string) => `Șterge adresa pentru ${name}`,
   saved: 'Am salvat adresa.',
+  removedChosen: (next: string) => `Am șters adresa. Livrăm acum la: ${next}.`,
   removed: 'Am șters adresa.',
   saveError: 'Nu am putut salva adresa. Verifică conexiunea și încearcă din nou.',
   removeError: 'Nu am putut șterge adresa. Verifică conexiunea și încearcă din nou.',

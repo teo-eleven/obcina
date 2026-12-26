@@ -5,7 +5,7 @@ import { addressSchema } from '../../src/schemas'
 import { OrderError } from './OrderError'
 import { quoteOrder, type OrderQuote } from './quoteOrder'
 import { readOrderProducts } from './readOrderProducts'
-import type { OrderRequest } from './readOrderRequest'
+import type { OrderRequest } from '../../src/types'
 
 const MINUTE_MS = 60_000
 /** After this an order isn't reopened: its Stripe page (open for an hour) could close meanwhile. */
@@ -62,7 +62,10 @@ export function placeOrder(
       // Written by this function, in this shape.
       const order = saved.data() as PlacedOrder & { readonly status: string }
       const age = now.getTime() - Date.parse(order.createdAt)
-      if (order.status !== 'pending' || age > REOPEN_MS) throw new OrderError('order-closed')
+      if (order.status !== 'pending' && order.status !== 'expired') {
+        throw new OrderError('already-paid')
+      }
+      if (order.status === 'expired' || age > REOPEN_MS) throw new OrderError('order-closed')
       // The address may have been corrected since; Stripe doesn't get it, so its page stays the same.
       transaction.update(orderRef, { address: delivery.data })
       return {
