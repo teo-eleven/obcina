@@ -7,6 +7,8 @@ export const ORDER_PLACED_TEXT = {
   error: 'Nu am putut încărca comanda. Verifică conexiunea și încearcă din nou.',
   notFound: 'Nu am găsit comanda aceasta în contul tău.',
   paid: 'Plata e confirmată. Pregătim pachetul.',
+  outOfStock:
+    'Plata e confirmată, dar un produs s-a terminat chiar înainte. Te contactăm pe email pentru înlocuire sau banii înapoi.',
   waiting: 'Așteptăm confirmarea plății. Durează de obicei câteva secunde.',
   late: 'Confirmarea plății întârzie. Dacă ai plătit, nu plăti din nou: comanda se actualizează singură.',
   expired: 'Comanda a expirat fără plată. Nu s-a luat niciun ban.',

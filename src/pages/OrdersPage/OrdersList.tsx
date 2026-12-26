@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import { LoadError } from '../../components'
-import { ORDER_STATUS_TEXT, ORDERS_TEXT } from '../../constants'
+import { ORDER_OUT_OF_STOCK_TEXT, ORDER_STATUS_TEXT, ORDERS_TEXT } from '../../constants'
 import { useRemoteData } from '../../hooks'
 import { fetchMyOrders } from '../../services'
 import { formatPrice } from '../../utils'
@@ -37,7 +37,11 @@ export function OrdersList() {
           <span className="font-semibold">
             {ORDERS_TEXT.placedOn(ORDER_DATE.format(new Date(order.createdAt)))}
           </span>
-          <span>{ORDER_STATUS_TEXT[order.status]}</span>
+          <span>
+            {order.status === 'paid' && order.isOutOfStock
+              ? ORDER_OUT_OF_STOCK_TEXT
+              : ORDER_STATUS_TEXT[order.status]}
+          </span>
           <span>{ORDERS_TEXT.total(formatPrice(order.totalBani))}</span>
         </li>
       ))}

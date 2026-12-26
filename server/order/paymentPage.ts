@@ -1,8 +1,7 @@
 import type Stripe from 'stripe'
-import { CHECKOUT_TEXT } from '../../src/constants'
+import { CHECKOUT_TEXT, CURRENCY } from '../../src/constants'
 import type { PlacedOrder } from './placeOrder'
 
-const CURRENCY = 'ron'
 /** The part of the Stripe client used here. */
 interface PaymentPages {
   readonly checkout: { readonly sessions: Pick<Stripe['checkout']['sessions'], 'create'> }
