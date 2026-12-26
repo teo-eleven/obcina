@@ -12,6 +12,9 @@ export const ORDERS_TEXT = {
   total: (price: string) => `Total: ${price}`,
 }
 
+/** A paid order with a product that ran out meanwhile. */
+export const ORDER_OUT_OF_STOCK_TEXT = 'Plătită, fără stoc'
+
 export const ORDER_STATUS_TEXT: Record<OrderStatus, string> = {
   pending: 'Așteaptă plata',
   paid: 'Plătită',

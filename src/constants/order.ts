@@ -2,6 +2,8 @@
 
 /** How many times a buyer tried to pay lately; no rule opens it, so only the server reads it. */
 export const ORDER_LIMITS_COLLECTION = 'orderLimits'
+/** Every order is paid in lei, as Stripe writes it. */
+export const CURRENCY = 'ron'
 export const ORDERS_COLLECTION = 'orders'
 /** The orders history reads at most this many (the rules cap any list at 100). */
 export const ORDERS_LIST_LIMIT = 50

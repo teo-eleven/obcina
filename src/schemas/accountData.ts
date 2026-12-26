@@ -9,6 +9,8 @@ export const orderSchema = z.object({
   status: z.enum(ORDER_STATUSES),
   totalBani: z.int().check(z.nonnegative()),
   createdAt: z.iso.datetime(),
+  /** Paid, but somebody else paid for the last jar first (PLAN 7.2). */
+  isOutOfStock: z.optional(z.boolean()),
 })
 
 /** One order with what was bought, as it was priced when it was placed. */

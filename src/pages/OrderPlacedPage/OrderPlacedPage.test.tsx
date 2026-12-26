@@ -168,6 +168,14 @@ describe('OrderPlacedPage', () => {
     expect(screen.queryByText(ORDER_PLACED_TEXT.paid)).not.toBeInTheDocument()
   })
 
+  it('says a paid order has a product that ran out', async () => {
+    answers(order({ status: 'paid', isOutOfStock: true }))
+    await open()
+
+    expect(screen.getByText(ORDER_PLACED_TEXT.outOfStock)).toBeInTheDocument()
+    expect(screen.queryByText(ORDER_PLACED_TEXT.paid)).not.toBeInTheDocument()
+  })
+
   it('stops asking after a while, says not to pay again, and checks on request', async () => {
     vi.mocked(fetchMyOrder).mockResolvedValue(order())
     await open()

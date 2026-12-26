@@ -39,6 +39,7 @@ export function PlacedOrderDetails({
     <div ref={region} tabIndex={-1} className="outline-none">
       <OrderStatusMessage
         status={order.status}
+        isOutOfStock={order.isOutOfStock ?? false}
         isLate={isLate}
         onCheckAgain={andKeepFocus(checkAgain)}
       />
