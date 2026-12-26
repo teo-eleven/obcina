@@ -3,7 +3,7 @@ import { getFirestore, type Firestore } from 'firebase-admin/firestore'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { countAttempt, MAX_ATTEMPTS_PER_WINDOW } from '../server/order/countAttempt'
 import { placeOrder } from '../server/order/placeOrder'
-import type { OrderRequest } from '../server/order/readOrderRequest'
+import type { OrderRequest } from '../src/types/checkout'
 import {
   EMULATOR_HOST,
   EMULATOR_PROJECT_ID,

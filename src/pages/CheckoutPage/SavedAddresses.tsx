@@ -4,29 +4,43 @@ import { ADDRESS_SLOTS, ADDRESS_TEXT, CHECKOUT_TEXT, PRIMARY_BUTTON } from '../.
 import type { AddressInput, AddressSlot } from '../../types'
 import { AddressCard } from './AddressCard'
 import { AddressForm } from './AddressForm'
-import { useAddressBook } from './useAddressBook'
+import type { AddressBook } from './useAddressBook'
 
 type Mode =
   | { readonly kind: 'list' }
   | { readonly kind: 'add' }
   | { readonly kind: 'edit'; readonly slot: AddressSlot }
 
+interface SavedAddressesProps {
+  readonly book: AddressBook
+  readonly chosen: AddressSlot | null
+  readonly onChoose: (slot: AddressSlot) => void
+  /** Told when an address form opens or closes. */
+  readonly onFormToggle: (isOpen: boolean) => void
+}
+
 const LIST: Mode = { kind: 'list' }
 
 /**
- * The signed-in shopper's saved addresses (only theirs, by the rules): add, change, remove. After
+ * The signed-in shopper's saved addresses (only theirs, by the rules): choose, add, change,
+ * remove. After
  * each action focus returns to the top of this section and a status line says what happened.
  */
-export function SavedAddresses() {
-  const { remote, addresses, add, update, remove } = useAddressBook()
+export function SavedAddresses({ book, chosen, onChoose, onFormToggle }: SavedAddressesProps) {
+  const { remote, addresses, add, update, remove } = book
   const [mode, setMode] = useState<Mode>(LIST)
   const [status, setStatus] = useState('')
   const [removeError, setRemoveError] = useState<string | null>(null)
   const [busySlot, setBusySlot] = useState<AddressSlot | null>(null)
   const region = useRef<HTMLDivElement>(null)
 
+  function show(next: Mode) {
+    setMode(next)
+    onFormToggle(next.kind !== 'list')
+  }
+
   function done(message: string) {
-    setMode(LIST)
+    show(LIST)
     setStatus(message)
     region.current?.focus()
   }
@@ -34,7 +48,7 @@ export function SavedAddresses() {
   function open(next: Mode) {
     setStatus('')
     setRemoveError(null)
-    setMode(next)
+    show(next)
   }
 
   async function removeAt(slot: AddressSlot) {
@@ -70,7 +84,7 @@ export function SavedAddresses() {
 
   const save = async (address: AddressInput) => {
     if (mode.kind === 'edit') await update(mode.slot, address)
-    else await add(address)
+    else onChoose(await add(address))
     done(ADDRESS_TEXT.saved)
   }
   const hasRoom = addresses.length < ADDRESS_SLOTS.length
@@ -92,6 +106,8 @@ export function SavedAddresses() {
               ) : (
                 <AddressCard
                   address={address}
+                  isChosen={chosen === address.id}
+                  onChoose={() => onChoose(address.id)}
                   isBusy={busySlot === address.id || mode.kind !== 'list'}
                   onEdit={() => open({ kind: 'edit', slot: address.id })}
                   onRemove={() => void removeAt(address.id)}

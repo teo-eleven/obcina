@@ -5,7 +5,7 @@ import { addressSchema } from '../../src/schemas'
 import { OrderError } from './OrderError'
 import { quoteOrder, type OrderQuote } from './quoteOrder'
 import { readOrderProducts } from './readOrderProducts'
-import type { OrderRequest } from './readOrderRequest'
+import type { OrderRequest } from '../../src/types'
 
 const MINUTE_MS = 60_000
 /** After this an order isn't reopened: its Stripe page (open for an hour) could close meanwhile. */

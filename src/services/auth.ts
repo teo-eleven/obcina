@@ -117,3 +117,10 @@ export function signOutAccount(): Promise<void> {
 export function currentAccountId(): string | null {
   return getAccountAuth().currentUser?.uid ?? null
 }
+
+/** A fresh proof of who is signed in, for our own server functions. Never logged. */
+export async function currentIdToken(): Promise<string> {
+  const user = getAccountAuth().currentUser
+  if (!user) throw new Error('A server request needs a signed-in shopper.')
+  return user.getIdToken()
+}
