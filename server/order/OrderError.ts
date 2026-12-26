@@ -1,0 +1,29 @@
+/** Why an order was refused; the page turns the code into a Romanian message. */
+export type OrderErrorCode =
+  'invalid-request' | 'too-large' | 'unknown-product' | 'insufficient-stock'
+
+const STATUS: Record<OrderErrorCode, number> = {
+  'invalid-request': 400,
+  'too-large': 413,
+  // The request is well formed; the catalogue has changed since the cart was filled.
+  'unknown-product': 409,
+  'insufficient-stock': 409,
+}
+
+/**
+ * An order refused because of what was asked, not because the server failed. It carries only the
+ * code and the ids of products in the catalogue's own format, never the request's text.
+ */
+export class OrderError extends Error {
+  readonly code: OrderErrorCode
+  readonly status: number
+  readonly productIds: readonly string[]
+
+  constructor(code: OrderErrorCode, productIds: readonly string[] = []) {
+    super(`Order refused: ${code}`)
+    this.name = 'OrderError'
+    this.code = code
+    this.status = STATUS[code]
+    this.productIds = productIds
+  }
+}
