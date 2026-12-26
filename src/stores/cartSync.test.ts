@@ -341,3 +341,24 @@ describe('cartSync', () => {
     })
   })
 })
+
+describe('isSyncedFor', () => {
+  it('is true only for the account whose cart arrived', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const { account, service, sync } = setup()
+    service.fetchAccountCart.mockRejectedValueOnce(new Error('offline'))
+    sync.start()
+    account.report(signedIn())
+    await sync.flush()
+    expect(sync.isSyncedFor('ana')).toBe(false)
+
+    account.report(signedIn())
+    await sync.flush()
+    expect(sync.isSyncedFor('ana')).toBe(true)
+    expect(sync.isSyncedFor('ion')).toBe(false)
+
+    account.report({ status: 'signedOut' })
+    await sync.flush()
+    expect(sync.isSyncedFor('ana')).toBe(false)
+  })
+})

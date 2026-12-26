@@ -1,41 +1,27 @@
-import { LoadError, OrderLines } from '../../components'
-import { CART_TEXT, ORDER_PLACED_TEXT } from '../../constants'
-import { formatPrice } from '../../utils'
-import { OrderStatusMessage } from './OrderStatusMessage'
-import type { usePlacedOrder } from './usePlacedOrder'
+import { Link } from 'react-router'
+import { ORDER_PLACED_TEXT, pageTitle } from '../../constants'
+import { PlacedOrderDetails } from './PlacedOrderDetails'
+import { useEmptyPaidCart } from './useEmptyPaidCart'
+import { usePlacedOrder } from './usePlacedOrder'
 
-/** The order the buyer came back for: whether it is paid, what is in it and what it cost. */
-export function PlacedOrder({
-  state,
-  order,
-  isLate,
-  checkAgain,
-}: ReturnType<typeof usePlacedOrder>) {
-  if (!order) {
-    if (state.status === 'loading') {
-      return <output className="text-lemn-600 block">{ORDER_PLACED_TEXT.loading}</output>
-    }
-    if (state.status === 'error') {
-      return <LoadError message={ORDER_PLACED_TEXT.error} onRetry={state.retry} />
-    }
-    return <p>{ORDER_PLACED_TEXT.notFound}</p>
-  }
+/** The whole page of one order: thanks only once it is paid. */
+export function PlacedOrder({ id }: { readonly id: string }) {
+  const placed = usePlacedOrder(id)
+  useEmptyPaidCart(placed.order)
+  const isPaid = placed.order !== null && !['pending', 'expired'].includes(placed.order.status)
+  const title = isPaid ? ORDER_PLACED_TEXT.thanks : ORDER_PLACED_TEXT.title
+
   return (
-    <>
-      <OrderStatusMessage status={order.status} isLate={isLate} onCheckAgain={checkAgain} />
-      <OrderLines lines={order.lines} />
-      <dl className="mt-4 space-y-2">
-        <div className="flex justify-between gap-4">
-          <dt>{CART_TEXT.shipping}</dt>
-          <dd>
-            {order.shippingBani === 0 ? CART_TEXT.freeShipping : formatPrice(order.shippingBani)}
-          </dd>
-        </div>
-        <div className="flex justify-between gap-4 text-lg font-semibold">
-          <dt>{CART_TEXT.total}</dt>
-          <dd>{formatPrice(order.totalBani)}</dd>
-        </div>
-      </dl>
-    </>
+    <div className="mx-auto max-w-2xl px-4 py-12">
+      <title>{pageTitle(title)}</title>
+      <h1 className="mb-8 text-3xl font-semibold sm:text-4xl">{title}</h1>
+      <PlacedOrderDetails {...placed} />
+      <Link
+        to="/cont/comenzi"
+        className="text-brad-700 hover:text-afina-700 mt-8 inline-block font-semibold underline"
+      >
+        {ORDER_PLACED_TEXT.myOrders}
+      </Link>
+    </div>
   )
 }

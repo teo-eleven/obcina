@@ -1,7 +1,7 @@
-import { act, screen } from '@testing-library/react'
+import { act, cleanup, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ORDER_PLACED_TEXT, PAYMENT_CHECK_DELAY_MS, PAYMENT_CHECKS } from '../../constants'
-import { cartStore } from '../../stores'
+import { cartStore, cartSync } from '../../stores'
 import { renderWithRouter } from '../../test/renderWithRouter'
 import type { OrderDetails } from '../../types'
 import { OrderPlacedPage } from './OrderPlacedPage'
@@ -28,11 +28,12 @@ const answers = (...orders: (OrderDetails | null)[]) => {
   for (const next of orders) vi.mocked(fetchMyOrder).mockResolvedValueOnce(next)
 }
 async function open() {
-  renderWithRouter(
+  const { router } = renderWithRouter(
     [{ path: '/comanda/succes', element: <OrderPlacedPage /> }],
     `/comanda/succes?comanda=${ID}`,
   )
   await act(() => vi.advanceTimersByTimeAsync(0))
+  return router
 }
 const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
 const cartOf = (...quantities: number[]) =>
@@ -44,10 +45,13 @@ describe('OrderPlacedPage', () => {
   beforeEach(() => {
     vi.useFakeTimers()
     vi.mocked(fetchMyOrder).mockReset()
+    localStorage.clear()
+    vi.spyOn(cartSync, 'isSyncedFor').mockImplementation((uid) => uid === 'ana')
     cartStore.replace(cartOf(2, 1).toReversed())
   })
   afterEach(() => {
     vi.useRealTimers()
+    vi.restoreAllMocks()
   })
 
   it('never says paid for an order that is only pending, and keeps the cart', async () => {
@@ -88,6 +92,82 @@ describe('OrderPlacedPage', () => {
     expect(cartStore.getSnapshot()).toEqual(cart)
   })
 
+  it('empties a cart the sync lowered to the stock left after paying', async () => {
+    cartStore.replace(cartOf(1, 1))
+    answers(order({ status: 'paid' }))
+    await open()
+
+    expect(cartStore.getSnapshot()).toEqual([])
+  })
+
+  it('leaves alone the same things put in the cart again, when the page is reopened', async () => {
+    vi.mocked(fetchMyOrder).mockResolvedValue(order({ status: 'paid' }))
+    await open()
+    expect(cartStore.getSnapshot()).toEqual([])
+
+    cartStore.replace(cartOf(2, 1))
+    cleanup()
+    await open()
+    expect(cartStore.getSnapshot()).toEqual(cartOf(2, 1))
+  })
+
+  it('waits for the account cart, and empties nothing while that failed or is another account', async () => {
+    let arrive: () => void = () => undefined
+    vi.spyOn(cartSync, 'flush').mockReturnValueOnce(
+      new Promise((resolve) => {
+        arrive = resolve
+      }),
+    )
+    vi.mocked(cartSync.isSyncedFor).mockReturnValue(false)
+    vi.mocked(fetchMyOrder).mockResolvedValue(order({ status: 'paid' }))
+    await open()
+    expect(cartSync.isSyncedFor).not.toHaveBeenCalled()
+    arrive()
+    await wait(0)
+    expect(cartStore.getSnapshot()).toHaveLength(2)
+
+    // Not noted as done: the next visit, with the sync working, empties it.
+    vi.mocked(cartSync.isSyncedFor).mockReturnValue(true)
+    cleanup()
+    await open()
+    expect(cartStore.getSnapshot()).toEqual([])
+  })
+
+  it('keeps the order on screen when one check fails, and goes on asking', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    answers(order())
+    vi.mocked(fetchMyOrder).mockRejectedValueOnce(new Error('offline'))
+    answers(order({ status: 'paid' }))
+    await open()
+    await wait(PAYMENT_CHECK_DELAY_MS)
+    expect(screen.getByText(ORDER_PLACED_TEXT.waiting)).toBeInTheDocument()
+    await wait(PAYMENT_CHECK_DELAY_MS)
+    expect(screen.getByText(ORDER_PLACED_TEXT.paid)).toBeInTheDocument()
+  })
+
+  it('offers a retry when the first read fails, keeping the focus on the page', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    vi.mocked(fetchMyOrder).mockRejectedValueOnce(new Error('offline'))
+    answers(order())
+    await open()
+    expect(screen.getByText(ORDER_PLACED_TEXT.error)).toBeInTheDocument()
+    act(() => screen.getByRole('button', { name: 'Încearcă din nou' }).click())
+    await wait(0)
+
+    expect(screen.getByText(ORDER_PLACED_TEXT.waiting)).toBeInTheDocument()
+    expect(document.body).not.toHaveFocus()
+  })
+
+  it('forgets the previous order when the address names another', async () => {
+    answers(order({ status: 'paid' }), null)
+    const router = await open()
+    await act(() => router.navigate(`/comanda/succes?comanda=${'c'.repeat(40)}`))
+    await wait(0)
+
+    expect(screen.getByText(ORDER_PLACED_TEXT.notFound)).toBeInTheDocument()
+    expect(screen.queryByText(ORDER_PLACED_TEXT.paid)).not.toBeInTheDocument()
+  })
+
   it('stops asking after a while, says not to pay again, and checks on request', async () => {
     vi.mocked(fetchMyOrder).mockResolvedValue(order())
     await open()
@@ -96,9 +176,10 @@ describe('OrderPlacedPage', () => {
     expect(screen.getByText(ORDER_PLACED_TEXT.late)).toBeInTheDocument()
 
     vi.mocked(fetchMyOrder).mockResolvedValue(order({ status: 'paid' }))
-    screen.getByRole('button', { name: ORDER_PLACED_TEXT.checkAgain }).click()
+    act(() => screen.getByRole('button', { name: ORDER_PLACED_TEXT.checkAgain }).click())
     await wait(0)
     expect(screen.getByText(ORDER_PLACED_TEXT.paid)).toBeInTheDocument()
+    expect(document.body).not.toHaveFocus()
   })
 
   it('says so when the order is not in this account', async () => {

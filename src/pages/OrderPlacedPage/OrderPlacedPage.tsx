@@ -1,8 +1,5 @@
-import { Link, useSearchParams } from 'react-router'
-import { ORDER_PLACED_TEXT, pageTitle } from '../../constants'
+import { useSearchParams } from 'react-router'
 import { PlacedOrder } from './PlacedOrder'
-import { useEmptyPaidCart } from './useEmptyPaidCart'
-import { usePlacedOrder } from './usePlacedOrder'
 
 /**
  * `/comanda/succes?comanda=<id>`, where Stripe sends the buyer after paying. Anyone can open this
@@ -11,22 +8,7 @@ import { usePlacedOrder } from './usePlacedOrder'
  */
 export function OrderPlacedPage() {
   const [params] = useSearchParams()
-  const placed = usePlacedOrder(params.get('comanda') ?? '')
-  useEmptyPaidCart(placed.order)
-  const isPaid = placed.order !== null && !['pending', 'expired'].includes(placed.order.status)
-  const title = isPaid ? ORDER_PLACED_TEXT.thanks : ORDER_PLACED_TEXT.title
-
-  return (
-    <div className="mx-auto max-w-2xl px-4 py-12">
-      <title>{pageTitle(title)}</title>
-      <h1 className="mb-8 text-3xl font-semibold sm:text-4xl">{title}</h1>
-      <PlacedOrder {...placed} />
-      <Link
-        to="/cont/comenzi"
-        className="text-brad-700 hover:text-afina-700 mt-8 inline-block font-semibold underline"
-      >
-        {ORDER_PLACED_TEXT.myOrders}
-      </Link>
-    </div>
-  )
+  const id = params.get('comanda') ?? ''
+  // Keyed: another order in the address starts from nothing, never from this one's status.
+  return <PlacedOrder key={id} id={id} />
 }
