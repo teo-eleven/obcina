@@ -16,7 +16,8 @@ const request = (headers: Record<string, string> = {}, content: unknown = body) 
     headers: { origin: ORIGIN, authorization: 'Bearer token-secret', ...headers },
     body: JSON.stringify(content),
   })
-const order = { id: 'o1', createdAt: '', lines: [], shippingBani: 0, totalBani: 0 }
+const buyer = { uid: 'ana', email: 'ana@example.com', origin: ORIGIN }
+const order = { ...buyer, id: 'o1', createdAt: '', lines: [], shippingBani: 0, totalBani: 0 }
 const deps = (over: Partial<CheckoutDeps> = {}): CheckoutDeps => ({
   env: {},
   verifyToken: vi.fn(async () => ({ uid: 'ana', email: 'ana@example.com' })),
@@ -35,8 +36,8 @@ describe('handleCheckout', () => {
     expect(response.headers.has('access-control-allow-origin')).toBe(false)
     await expect(response.json()).resolves.toEqual({ url: 'https://checkout.stripe.com/c/pay/x' })
     expect(d.verifyToken).toHaveBeenCalledWith('token-secret')
-    expect(d.place).toHaveBeenCalledWith('ana', body)
-    expect(d.paymentUrl).toHaveBeenCalledWith(order, ORIGIN, 'ana@example.com')
+    expect(d.place).toHaveBeenCalledWith(buyer, body)
+    expect(d.paymentUrl).toHaveBeenCalledWith(order)
   })
 
   it('refuses another site before doing anything', async () => {
@@ -54,6 +55,13 @@ describe('handleCheckout', () => {
 
     expect(response.status).toBe(401)
     expect(d.place).not.toHaveBeenCalled()
+  })
+
+  it("doesn't call a broken server setting an expired session", async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const verifyToken = () => Promise.reject(new ConfigError('FIREBASE_SERVICE_ACCOUNT is not set'))
+
+    expect((await handleCheckout(request(), deps({ verifyToken }))).status).toBe(500)
   })
 
   it('tells the buyer which products are the problem', async () => {

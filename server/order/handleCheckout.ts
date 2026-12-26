@@ -1,10 +1,10 @@
 import { ConfigError } from '../ConfigError'
 import { siteOrigin } from '../http/siteOrigin'
 import { OrderError } from './OrderError'
-import type { PlacedOrder } from './placeOrder'
+import type { Buyer, PlacedOrder } from './placeOrder'
 import { readOrderRequest, type OrderRequest } from './readOrderRequest'
 
-interface Buyer {
+interface Account {
   readonly uid: string
   readonly email?: string | undefined
 }
@@ -12,24 +12,22 @@ interface Buyer {
 /** The outside world: Firebase and Stripe in production, fakes in tests. */
 export interface CheckoutDeps {
   readonly env: Readonly<Record<string, string | undefined>>
-  readonly verifyToken: (token: string) => Promise<Buyer>
-  readonly place: (uid: string, request: OrderRequest) => Promise<PlacedOrder>
-  readonly paymentUrl: (
-    order: PlacedOrder,
-    origin: string,
-    email: string | undefined,
-  ) => Promise<string>
+  readonly verifyToken: (token: string) => Promise<Account>
+  readonly place: (buyer: Buyer, request: OrderRequest) => Promise<PlacedOrder>
+  readonly paymentUrl: (order: PlacedOrder) => Promise<string>
 }
 
 const answer = (body: unknown, status: number) =>
   Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } })
 
-async function buyerOf(request: Request, verify: CheckoutDeps['verifyToken']): Promise<Buyer> {
+async function accountOf(request: Request, verify: CheckoutDeps['verifyToken']): Promise<Account> {
   const token = /^Bearer (\S+)$/.exec(request.headers.get('authorization') ?? '')?.[1]
   if (!token) throw new OrderError('signed-out')
   try {
     return await verify(token)
-  } catch {
+  } catch (error) {
+    // Our own broken setting must not look like the buyer's expired session.
+    if (error instanceof ConfigError) throw error
     throw new OrderError('signed-out')
   }
 }
@@ -49,9 +47,10 @@ function logFailure(error: unknown): void {
 export async function handleCheckout(request: Request, deps: CheckoutDeps): Promise<Response> {
   try {
     const origin = siteOrigin(request, deps.env)
-    const { uid, email } = await buyerOf(request, deps.verifyToken)
-    const order = await deps.place(uid, await readOrderRequest(request))
-    return answer({ url: await deps.paymentUrl(order, origin, email) }, 200)
+    const { uid, email } = await accountOf(request, deps.verifyToken)
+    const buyer = { uid, email: email ?? null, origin }
+    const order = await deps.place(buyer, await readOrderRequest(request))
+    return answer({ url: await deps.paymentUrl(order) }, 200)
   } catch (error) {
     if (error instanceof OrderError) {
       return answer({ error: error.code, productIds: error.productIds }, error.status)

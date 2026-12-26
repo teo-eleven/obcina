@@ -1,7 +1,8 @@
 import { deleteApp, initializeApp, type App } from 'firebase-admin/app'
 import { getFirestore, type Firestore } from 'firebase-admin/firestore'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { MAX_ORDERS_PER_WINDOW, placeOrder } from '../server/order/placeOrder'
+import { countAttempt, MAX_ATTEMPTS_PER_WINDOW } from '../server/order/countAttempt'
+import { placeOrder } from '../server/order/placeOrder'
 import type { OrderRequest } from '../server/order/readOrderRequest'
 import {
   EMULATOR_HOST,
@@ -17,6 +18,7 @@ let app: App
 let db: Firestore
 let uid = ''
 let buyers = 0
+const buyer = (email = 'ana@example.com') => ({ uid, email, origin: 'https://obcina.test' })
 const NOW = new Date('2026-12-26T10:00:00.000Z')
 const later = (minutes: number) => new Date(NOW.getTime() + minutes * 60_000)
 const address = {
@@ -58,7 +60,7 @@ afterAll(async () => {
 describe('placeOrder', () => {
   it('saves a pending order with server prices and the address, leaving the stock alone', async () => {
     const before = (await db.doc('products/miere-de-tei').get()).get('stock')
-    const placed = await placeOrder(db, uid, request(), NOW)
+    const placed = await placeOrder(db, buyer(), request(), NOW)
     const [saved] = await orders()
 
     expect(saved?.id).toBe(placed.id)
@@ -75,8 +77,8 @@ describe('placeOrder', () => {
 
   it('makes one order of a double click', async () => {
     const [first, second] = await Promise.all([
-      placeOrder(db, uid, request(), NOW),
-      placeOrder(db, uid, request(), NOW),
+      placeOrder(db, buyer(), request(), NOW),
+      placeOrder(db, buyer(), request(), NOW),
     ])
 
     expect(second).toEqual(first)
@@ -84,9 +86,9 @@ describe('placeOrder', () => {
   })
 
   it('makes a new order when the cart changed under the same request id', async () => {
-    const first = await placeOrder(db, uid, request(), NOW)
+    const first = await placeOrder(db, buyer(), request(), NOW)
     const lines = [{ productId: 'miere-de-tei', quantity: 2 }]
-    const second = await placeOrder(db, uid, request({ lines }), NOW)
+    const second = await placeOrder(db, buyer(), request({ lines }), NOW)
 
     expect(second.id).not.toBe(first.id)
     expect(second.totalBani).toBe(8400 + 1999)
@@ -96,36 +98,42 @@ describe('placeOrder', () => {
     ['is no longer pending', { status: 'paid' }, 1],
     ['has a payment page about to expire', { status: 'pending' }, 26],
   ])('refuses to reopen an order that %s', async (_label, change, minutes) => {
-    const { id } = await placeOrder(db, uid, request(), NOW)
+    const { id } = await placeOrder(db, buyer(), request(), NOW)
     await db.doc(`orders/${id}`).update(change)
 
-    await expect(placeOrder(db, uid, request(), later(minutes))).rejects.toMatchObject({
+    await expect(placeOrder(db, buyer(), request(), later(minutes))).rejects.toMatchObject({
       code: 'order-closed',
       status: 409,
     })
   })
 
   it("refuses an address the buyer doesn't have", async () => {
-    await expect(placeOrder(db, uid, request({ addressId: '2' }), NOW)).rejects.toMatchObject({
+    await expect(placeOrder(db, buyer(), request({ addressId: '2' }), NOW)).rejects.toMatchObject({
       code: 'unknown-address',
     })
     expect(await orders()).toHaveLength(0)
   })
 
-  it('limits how many orders one buyer starts, then lets them again', async () => {
-    const place = (i: number, now: Date) =>
-      placeOrder(
-        db,
-        uid,
-        request({ requestId: `3f0c1f5e-6a53-4c0e-9d5b-0a1c2d3e4f${10 + i}` }),
-        now,
-      )
-    for (let i = 0; i < MAX_ORDERS_PER_WINDOW; i += 1) await place(i, NOW)
+  it('keeps the payment page the same on a retry, and takes a corrected address', async () => {
+    const first = await placeOrder(db, buyer(), request(), NOW)
+    await db.doc(`users/${uid}/addresses/1`).update({ street: 'Strada Noua 2' })
+    const again = await placeOrder(db, buyer('alt@example.com'), request(), later(5))
 
-    await expect(place(50, later(9))).rejects.toMatchObject({
+    expect(again).toEqual(first)
+    const [saved] = await orders()
+    expect(saved?.get('address')).toEqual({ ...address, street: 'Strada Noua 2' })
+  })
+})
+
+describe('countAttempt', () => {
+  it('stops a buyer at the limit, not another one, and lets them again later', async () => {
+    for (let i = 0; i < MAX_ATTEMPTS_PER_WINDOW; i += 1) await countAttempt(db, uid, NOW)
+
+    await expect(countAttempt(db, uid, later(9))).rejects.toMatchObject({
       code: 'too-many-orders',
       status: 429,
     })
-    await expect(place(51, later(11))).resolves.toHaveProperty('id')
+    await expect(countAttempt(db, `${uid}-alt`, later(9))).resolves.toBeUndefined()
+    await expect(countAttempt(db, uid, later(10))).resolves.toBeUndefined()
   })
 })
