@@ -24,5 +24,11 @@
     "strict": true,
     "noUncheckedIndexedAccess": true
   },
-  "include": ["../vite.config.ts", "../firebase/vitest.config.ts", "../e2e", "../scripts/**/*.ts"]
+  "include": [
+    "../vite.config.ts",
+    "./vite.api.config.ts",
+    "../firebase/vitest.config.ts",
+    "../e2e",
+    "../scripts/**/*.ts"
+  ]
 }
