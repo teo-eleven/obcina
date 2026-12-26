@@ -1,8 +1,16 @@
 import { z } from 'zod/mini'
-import { MAX_CART_LINES, MAX_LINE_QUANTITY } from '../../src/constants'
+import { ADDRESS_SLOTS, MAX_CART_LINES, MAX_LINE_QUANTITY } from '../../src/constants'
 import { slugSchema } from '../../src/schemas'
-import type { Cart } from '../../src/types'
+import type { AddressSlot, Cart } from '../../src/types'
 import { OrderError } from './OrderError'
+
+/** What the checkout page sends: the server looks up everything else. */
+export interface OrderRequest {
+  /** Made once per checkout, so a retry finds the order already placed. */
+  readonly requestId: string
+  readonly addressId: AddressSlot
+  readonly lines: Cart
+}
 
 /** A full 50-line order is under 6 KB of JSON; nothing larger is read. */
 export const MAX_ORDER_BODY_BYTES = 8192
@@ -10,6 +18,8 @@ export const MAX_ORDER_BODY_BYTES = 8192
 // Strict: a price, a total or any other field is a request the shop never sends, so it is refused
 // instead of being quietly dropped. Prices come only from Firestore.
 const orderRequestSchema = z.strictObject({
+  requestId: z.uuid(),
+  addressId: z.enum(ADDRESS_SLOTS),
   lines: z
     .array(
       z.strictObject({
@@ -54,9 +64,9 @@ function parseJson(text: string): unknown {
   }
 }
 
-/** The lines of an order request, checked again on the server. The body is never logged. */
-export async function readOrderRequest(request: Request): Promise<Cart> {
+/** An order request, checked again on the server. The body is never logged. */
+export async function readOrderRequest(request: Request): Promise<OrderRequest> {
   const result = orderRequestSchema.safeParse(parseJson(await readLimited(request)))
   if (!result.success) throw new OrderError('invalid-request')
-  return result.data.lines
+  return result.data
 }

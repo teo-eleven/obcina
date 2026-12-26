@@ -35,5 +35,6 @@ cere 24), iar o adresă `/api/` inexistentă primea pagina magazinului.
 
 - O funcție nouă înseamnă două fișiere: `server/x.ts` și `api/x.js`; testul din
   `src/test/vercelConfig.test.ts` verifică legătura.
-- `npm run dev` nu servește `/api/`; se rezolvă la 6.4, când pagina de checkout are nevoie de el.
+- `npm run dev` servește `/api/` direct din `server/` (`config/devApi.ts`, din 6.4); build-ul din
+  `npm run preview` nu, deci E2E simulează răspunsurile.
 - `overrides` se scot când pachetele Google cer singure versiunile reparate.
