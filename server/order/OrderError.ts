@@ -1,13 +1,26 @@
 /** Why an order was refused; the page turns the code into a Romanian message. */
 export type OrderErrorCode =
-  'invalid-request' | 'too-large' | 'unknown-product' | 'insufficient-stock'
+  | 'invalid-request'
+  | 'too-large'
+  | 'signed-out'
+  | 'forbidden-origin'
+  | 'unknown-address'
+  | 'unknown-product'
+  | 'insufficient-stock'
+  | 'order-closed'
+  | 'too-many-orders'
 
 const STATUS: Record<OrderErrorCode, number> = {
   'invalid-request': 400,
   'too-large': 413,
-  // The request is well formed; the catalogue has changed since the cart was filled.
+  'signed-out': 401,
+  'forbidden-origin': 403,
+  // The request is well formed; the shop has changed since the page was opened.
+  'unknown-address': 409,
   'unknown-product': 409,
   'insufficient-stock': 409,
+  'order-closed': 409,
+  'too-many-orders': 429,
 }
 
 /**

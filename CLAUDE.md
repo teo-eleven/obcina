@@ -47,7 +47,7 @@ Vercel (`api/` = funcții de server) · Stripe Checkout în mod test · Vitest +
 - `e2e/` — Playwright: `playwright.config.ts` și testele (`fixtures.ts`: pagină „sănătoasă”, `tabKey`, `isNarrow`)
 - `firebase/` — `firestore.rules`, testele lor în emulator și configurația Vitest pentru ele (`firebase.json` rămâne
   în rădăcină, unde îl caută Firebase CLI)
-- `config/` — `tsconfig.app` / `.test` / `.node` / `.server`, `vite.api.config.ts` (rădăcina are doar `tsconfig.json`, care le leagă);
+- `config/` — `tsconfig.app` / `.test` / `.node` / `.server`, `vite.api.config.ts`, `devApi.ts` (`/api` în `npm run dev`; rădăcina are doar `tsconfig.json`, care le leagă);
   Prettier e configurat în `package.json`; `.oxlintrc.json` rămâne în rădăcină, unde îl găsesc editoarele
 - `scripts/` — unelte Node (seed, imagini, Lighthouse)
 - `server/` — codul funcțiilor Vercel, cu testele alături; `api/<nume>.js` doar îl re-exportă, împachetat în
