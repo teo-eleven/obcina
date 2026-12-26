@@ -10,3 +10,16 @@ export const orderSchema = z.object({
   totalBani: z.int().check(z.nonnegative()),
   createdAt: z.iso.datetime(),
 })
+
+/** One order with what was bought, as it was priced when it was placed. */
+export const orderDetailsSchema = z.extend(orderSchema, {
+  shippingBani: z.int().check(z.nonnegative()),
+  lines: z.array(
+    z.object({
+      productId: z.string(),
+      name: z.string(),
+      priceBani: z.int().check(z.nonnegative()),
+      quantity: z.int().check(z.positive()),
+    }),
+  ),
+})

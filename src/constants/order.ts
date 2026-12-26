@@ -19,3 +19,13 @@ export const ORDER_ERROR_CODES = [
   'already-paid',
   'too-many-orders',
 ] as const
+/** An order's id, as the server makes it (server/order/placeOrder.ts). */
+export const ORDER_ID_PATTERN = /^[0-9a-f]{40}$/
+/** After paying, Stripe tells our server first: the page asks again this often, this many times. */
+export const PAYMENT_CHECK_DELAY_MS = 3000
+export const PAYMENT_CHECKS = 10
+/** The orders whose cart was already emptied on this device, newest first. */
+export const EMPTIED_ORDERS_STORAGE_KEY = 'obcina.emptied-orders.v1'
+export const EMPTIED_ORDERS_KEPT = 20
+/** An order older than this never empties the cart: its page was only opened again. */
+export const EMPTY_CART_WITHIN_MS = 2 * 60 * 60 * 1000

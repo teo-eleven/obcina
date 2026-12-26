@@ -44,6 +44,8 @@ export interface CartSync {
   start(): void
   /** Finishes a running sync and any save waiting or on its way; called before signing out. */
   flush(): Promise<void>
+  /** The cart here and the one in the account `uid` are the same cart: a change here is saved there. */
+  isSyncedFor(uid: string): boolean
 }
 
 const ids = (cart: Cart) => cart.map((line) => line.productId)
@@ -228,6 +230,7 @@ export function createCartSync({ account, cart, load, storage, runLocked }: Cart
       await queue
       await flushPending?.()
     },
+    isSyncedFor: (uid) => syncedFor === uid,
     start() {
       if (isStarted) return
       isStarted = true

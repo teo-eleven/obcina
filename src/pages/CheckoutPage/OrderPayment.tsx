@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CartTotals, FormError, LoadError } from '../../components'
+import { CartTotals, FormError, LoadError, OrderLines } from '../../components'
 import {
   CART_TEXT,
   CHECKOUT_ERROR_TEXT,
@@ -10,7 +10,6 @@ import {
 import { hasUnreadLines, useCartProducts } from '../../hooks'
 import type { AddressSlot, Cart, CheckoutFailure, Product } from '../../types'
 import { cartSubtotal, formatPrice, orderTotal, reconcileCart } from '../../utils'
-import { OrderLines } from './OrderLines'
 import { usePayment } from './usePayment'
 
 interface OrderPaymentProps {
@@ -48,6 +47,10 @@ export function OrderPayment({ cart, addressId, isAddressOpen }: OrderPaymentPro
   if (reconcileCart(cart, products).changes.length > 0) return <p>{CHECKOUT_TEXT.cartChanged}</p>
 
   const priceOf = (slug: string) => products.find((product) => product.slug === slug)?.priceBani
+  const lines = cart.flatMap((line) => {
+    const product = products.find(({ slug }) => slug === line.productId)
+    return product ? [{ ...line, name: product.name, priceBani: product.priceBani }] : []
+  })
   const subtotal = cartSubtotal(cart, priceOf)
 
   function handlePay() {
@@ -63,7 +66,7 @@ export function OrderPayment({ cart, addressId, isAddressOpen }: OrderPaymentPro
 
   return (
     <div className="flex flex-col gap-5">
-      <OrderLines cart={cart} products={products} />
+      <OrderLines lines={lines} />
       <CartTotals subtotal={subtotal} className="border-in-100 rounded-md border p-5" />
       <FormError message={message} />
       <button
