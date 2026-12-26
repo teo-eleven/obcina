@@ -2,6 +2,7 @@ import { z } from 'zod/mini'
 import { ADDRESS_SLOTS, MAX_CART_LINES, MAX_LINE_QUANTITY } from '../../src/constants'
 import { slugSchema } from '../../src/schemas'
 import type { OrderRequest } from '../../src/types'
+import { readLimited } from '../http/readLimited'
 import { OrderError } from './OrderError'
 
 /** A full 50-line order is under 6 KB of JSON; nothing larger is read. */
@@ -26,26 +27,13 @@ const orderRequestSchema = z.strictObject({
     ),
 })
 
-/** The body as text, counted while it arrives: Content-Length is only what the client claims. */
-async function readLimited(request: Request): Promise<string> {
-  if (!request.body) return ''
-  const reader = request.body.getReader()
-  const decoder = new TextDecoder()
-  let size = 0
-  let text = ''
-  for (;;) {
-    // A buyer who closes the page mid-request is not a server error.
-    const { done, value } = await reader.read().catch(() => {
-      throw new OrderError('invalid-request')
-    })
-    if (done) return text + decoder.decode()
-    size += value.byteLength
-    if (size > MAX_ORDER_BODY_BYTES) {
-      await reader.cancel()
-      throw new OrderError('too-large')
-    }
-    text += decoder.decode(value, { stream: true })
-  }
+async function readBody(request: Request): Promise<string> {
+  // A buyer who closes the page mid-request is not a server error.
+  const text = await readLimited(request, MAX_ORDER_BODY_BYTES).catch(() => {
+    throw new OrderError('invalid-request')
+  })
+  if (text === null) throw new OrderError('too-large')
+  return text
 }
 
 function parseJson(text: string): unknown {
@@ -58,7 +46,7 @@ function parseJson(text: string): unknown {
 
 /** An order request, checked again on the server. The body is never logged. */
 export async function readOrderRequest(request: Request): Promise<OrderRequest> {
-  const result = orderRequestSchema.safeParse(parseJson(await readLimited(request)))
+  const result = orderRequestSchema.safeParse(parseJson(await readBody(request)))
   if (!result.success) throw new OrderError('invalid-request')
   return result.data
 }
