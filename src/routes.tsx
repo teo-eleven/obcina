@@ -37,10 +37,22 @@ export const routes: RouteObject[] = [
             lazy: async () => ({ Component: (await import('./pages/CheckoutPage')).CheckoutPage }),
           },
           {
+            path: 'comanda/succes',
+            lazy: async () => ({
+              Component: (await import('./pages/OrderPlacedPage')).OrderPlacedPage,
+            }),
+          },
+          {
             path: 'cont/comenzi',
             lazy: async () => ({ Component: (await import('./pages/OrdersPage')).OrdersPage }),
           },
         ],
+      },
+      {
+        path: 'comanda/anulata',
+        lazy: async () => ({
+          Component: (await import('./pages/PaymentCancelledPage')).PaymentCancelledPage,
+        }),
       },
       {
         path: 'cos',

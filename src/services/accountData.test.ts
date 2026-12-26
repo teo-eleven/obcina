@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const fakeDb = { type: 'fake-firestore' }
 const getDocs = vi.hoisted(() => vi.fn())
+const getDoc = vi.hoisted(() => vi.fn())
 const currentAccountId = vi.hoisted(() => vi.fn<() => string | null>())
 
 vi.mock('./firebase', () => ({ getDb: () => fakeDb }))
@@ -12,10 +13,12 @@ vi.mock('firebase/firestore/lite', () => ({
   limit: vi.fn((n: number) => ({ limit: n })),
   query: vi.fn((...parts: unknown[]) => ({ query: parts })),
   getDocs,
+  getDoc,
+  doc: vi.fn((_db: unknown, ...path: string[]) => ({ doc: path.join('/') })),
 }))
 
 const { query } = await import('firebase/firestore/lite')
-const { fetchMyOrders } = await import('./accountData')
+const { fetchMyOrder, fetchMyOrders } = await import('./accountData')
 
 const toDoc = (data: unknown, id: string) => ({ id, data: () => data })
 const order = (createdAt: string, uid = 'ana') => ({
@@ -73,5 +76,36 @@ describe('account data', () => {
 
     await expect(fetchMyOrders()).rejects.toThrow(/signed-in/)
     expect(getDocs).not.toHaveBeenCalled()
+  })
+
+  describe('one order', () => {
+    const ID = 'b'.repeat(40)
+    const details = { ...order('2026-12-01T10:00:00Z'), shippingBani: 0, lines: [] }
+    const found = (data: unknown) => ({ id: ID, exists: () => true, data: () => data })
+
+    it('reads it by id', async () => {
+      getDoc.mockResolvedValue(found(details))
+
+      await expect(fetchMyOrder(ID)).resolves.toEqual({ ...details, id: ID })
+      expect(getDoc).toHaveBeenCalledWith({ doc: `orders/${ID}` })
+    })
+
+    it.each(['', '../users/ana', 'x'])('asks nothing for the id "%s"', async (id) => {
+      await expect(fetchMyOrder(id)).resolves.toBeNull()
+      expect(getDoc).not.toHaveBeenCalled()
+    })
+
+    it("gives nothing for a missing order or somebody else's", async () => {
+      getDoc.mockRejectedValueOnce(Object.assign(new Error('x'), { code: 'permission-denied' }))
+      await expect(fetchMyOrder(ID)).resolves.toBeNull()
+      getDoc.mockResolvedValueOnce(found({ ...details, uid: 'ion' }))
+      await expect(fetchMyOrder(ID)).resolves.toBeNull()
+    })
+
+    it('passes on a failed read, so the page can offer a retry', async () => {
+      getDoc.mockRejectedValueOnce(Object.assign(new Error('x'), { code: 'unavailable' }))
+
+      await expect(fetchMyOrder(ID)).rejects.toThrow()
+    })
   })
 })

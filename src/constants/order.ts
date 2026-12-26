@@ -19,3 +19,10 @@ export const ORDER_ERROR_CODES = [
   'already-paid',
   'too-many-orders',
 ] as const
+/** An order's id, as the server makes it (server/order/placeOrder.ts). */
+export const ORDER_ID_PATTERN = /^[0-9a-f]{40}$/
+/** After paying, Stripe tells our server first: the page asks again this often, this many times. */
+export const PAYMENT_CHECK_DELAY_MS = 3000
+export const PAYMENT_CHECKS = 10
+/** An order older than this never empties the cart: its page was only opened again. */
+export const EMPTY_CART_WITHIN_MS = 2 * 60 * 60 * 1000
