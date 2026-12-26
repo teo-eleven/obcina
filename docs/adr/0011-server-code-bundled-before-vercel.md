@@ -23,6 +23,10 @@ cere 24), iar o adresă `/api/` inexistentă primea pagina magazinului.
   `dist-api/`; pachetele din `node_modules` rămân importuri și sunt copiate de Vercel.
 - Nimic din mediu nu e scris în pachet (`envDir`, `envPrefix`): secretele se citesc din `process.env`.
 - Pe Vercel rulează în `installCommand`, singurul pas garantat înaintea funcțiilor.
+- **Vercel rulează Node fără `require()` de module ES** (găsit la 6.4: `api/checkout` cădea la pornire doar pe
+  site, cu `FUNCTION_INVOCATION_FAILED`). `firebase-admin/auth` cere `jwks-rsa` 4, care încarcă așa `jose` 6;
+  `overrides` îl ține la 3.2.2 (cu `jose` 4). Îl folosește doar App Check, nu tokenurile de logare.
+  `check:api` rulează cu `--no-experimental-require-module`, ca să pice înainte de deploy.
 - `npm run check:api` (și în CI) încarcă fiecare funcție în Node simplu, ca serverul.
 - `engines` e `^24.12.0`, iar rewrite-ul SPA nu mai prinde `/api/`.
 - `firebase-admin` aduce în auditul de producție 7 alerte moderate din pachete Google. Reparate prin
