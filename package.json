@@ -13,7 +13,7 @@
     "build": "tsc -b && vite build",
     "build:api": "vite build --config config/vite.api.config.ts",
     "check:bundle": "tsx scripts/checkBundle.ts",
-    "check:api": "npm run build:api && node scripts/checkApi.mjs",
+    "check:api": "npm run build:api && node --no-experimental-require-module scripts/checkApi.mjs",
     "preview": "vite preview",
     "lint": "oxlint --deny-warnings",
     "typecheck": "tsc -b",
@@ -90,7 +90,8 @@
     "@google-cloud/firestore-api": {
       "google-gax": "5.0.4"
     },
-    "fast-xml-builder": "1.3.2"
+    "fast-xml-builder": "1.3.2",
+    "jwks-rsa": "3.2.2"
   },
   "lint-staged": {
     "*.{ts,tsx,js,jsx}": [
