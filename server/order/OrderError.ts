@@ -10,6 +10,7 @@ const STATUS: Record<OrderErrorCode, number> = {
   'unknown-product': 409,
   'insufficient-stock': 409,
   'order-closed': 409,
+  'already-paid': 409,
   'too-many-orders': 429,
 }
 

@@ -56,7 +56,9 @@ export function SavedAddresses({ book, chosen, onChoose, onFormToggle }: SavedAd
     setBusySlot(slot)
     try {
       await remove(slot)
-      done(ADDRESS_TEXT.removed)
+      // The page falls back to the first address left: said, not only shown.
+      const next = slot === chosen && addresses?.find(({ id }) => id !== slot)
+      done(next ? ADDRESS_TEXT.removedChosen(`${next.name}, ${next.street}`) : ADDRESS_TEXT.removed)
     } catch {
       setRemoveError(ADDRESS_TEXT.removeError)
     } finally {
@@ -93,29 +95,31 @@ export function SavedAddresses({ book, chosen, onChoose, onFormToggle }: SavedAd
     <div ref={region} tabIndex={-1} className="flex flex-col gap-4 outline-none">
       {addresses.length === 0 && mode.kind !== 'add' && <p>{CHECKOUT_TEXT.noAddresses}</p>}
       {addresses.length > 0 && (
-        <ul aria-label={CHECKOUT_TEXT.addressesList} className="flex flex-col gap-3">
-          {addresses.map((address) => (
-            <li key={address.id}>
-              {mode.kind === 'edit' && mode.slot === address.id ? (
-                <AddressForm
-                  heading={ADDRESS_TEXT.editHeading}
-                  initial={address}
-                  onSave={save}
-                  onCancel={() => done('')}
-                />
-              ) : (
-                <AddressCard
-                  address={address}
-                  isChosen={chosen === address.id}
-                  onChoose={() => onChoose(address.id)}
-                  isBusy={busySlot === address.id || mode.kind !== 'list'}
-                  onEdit={() => open({ kind: 'edit', slot: address.id })}
-                  onRemove={() => void removeAt(address.id)}
-                />
-              )}
-            </li>
-          ))}
-        </ul>
+        <div role="radiogroup" aria-label={CHECKOUT_TEXT.addressHeading}>
+          <ul aria-label={CHECKOUT_TEXT.addressesList} className="flex flex-col gap-3">
+            {addresses.map((address) => (
+              <li key={address.id}>
+                {mode.kind === 'edit' && mode.slot === address.id ? (
+                  <AddressForm
+                    heading={ADDRESS_TEXT.editHeading}
+                    initial={address}
+                    onSave={save}
+                    onCancel={() => done('')}
+                  />
+                ) : (
+                  <AddressCard
+                    address={address}
+                    isChosen={chosen === address.id}
+                    onChoose={() => onChoose(address.id)}
+                    isBusy={busySlot === address.id || mode.kind !== 'list'}
+                    onEdit={() => open({ kind: 'edit', slot: address.id })}
+                    onRemove={() => void removeAt(address.id)}
+                  />
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
       <FormError message={removeError} />
       {mode.kind === 'add' && (

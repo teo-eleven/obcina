@@ -16,5 +16,6 @@ export const ORDER_ERROR_CODES = [
   'unknown-product',
   'insufficient-stock',
   'order-closed',
+  'already-paid',
   'too-many-orders',
 ] as const

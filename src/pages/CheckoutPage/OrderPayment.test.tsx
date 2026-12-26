@@ -50,7 +50,13 @@ const sent = () => vi.mocked(services.startCheckout).mock.calls.map(([request]) 
 async function renderPage(saved: readonly SavedAddress[] = [ana, ion]) {
   vi.mocked(services.fetchSavedAddresses).mockResolvedValue([...saved])
   const user = userEvent.setup()
-  renderWithRouter([{ path: '/comanda', element: <CheckoutPage /> }], '/comanda')
+  renderWithRouter(
+    [
+      { path: '/comanda', element: <CheckoutPage /> },
+      { path: '/cos', element: <p>pagina de coș</p> },
+    ],
+    '/comanda',
+  )
   const pay = await screen.findByRole('button', { name: /^Plătește/ })
   await screen.findByRole('button', { name: ADDRESS_TEXT.add })
   return { user, pay }
@@ -119,6 +125,77 @@ describe('CheckoutPage payment', () => {
     expect(pay).not.toHaveAttribute('aria-disabled', 'true')
   })
 
+  describe('while the server is still answering', () => {
+    let answer: (url: string) => void = () => undefined
+    beforeEach(() => {
+      vi.mocked(services.startCheckout).mockReturnValueOnce(
+        new Promise((resolve) => {
+          answer = resolve
+        }),
+      )
+    })
+
+    it('forgets the payment when the buyer leaves the page', async () => {
+      const { user, pay } = await renderPage()
+      await user.click(pay)
+      await user.click(screen.getByRole('link', { name: CHECKOUT_TEXT.backToCart }))
+      await screen.findByText('pagina de coș')
+      await act(async () => answer(STRIPE))
+
+      expect(services.goToPayment).not.toHaveBeenCalled()
+    })
+
+    it('forgets it when another address is chosen, and pays for the new choice', async () => {
+      const { user, pay } = await renderPage()
+      await user.click(pay)
+      await user.click(screen.getByRole('radio', { name: /Ion Rusu/ }))
+      await act(async () => answer(STRIPE))
+      expect(services.goToPayment).not.toHaveBeenCalled()
+
+      await user.click(pay)
+      expect(sent().map(({ addressId }) => addressId)).toEqual(['1', '3'])
+      expect(services.goToPayment).toHaveBeenCalledOnce()
+    })
+
+    it('forgets it when an address form is opened, so nothing typed is lost', async () => {
+      const { user, pay } = await renderPage()
+      await user.click(pay)
+      await user.click(screen.getByRole('button', { name: ADDRESS_TEXT.add }))
+      await act(async () => answer(STRIPE))
+
+      expect(services.goToPayment).not.toHaveBeenCalled()
+    })
+
+    it('forgets it when the cart changes in another tab', async () => {
+      const { user, pay } = await renderPage()
+      await user.click(pay)
+      act(() => cartStore.replace([{ productId: 'miere-de-tei', quantity: 1 }]))
+      await act(async () => answer(STRIPE))
+
+      expect(services.goToPayment).not.toHaveBeenCalled()
+      expect(pay).not.toHaveAttribute('aria-disabled', 'true')
+    })
+  })
+
+  it('names the group of addresses, and tells two of the same person apart', async () => {
+    await renderPage([ana, { ...ana, id: '2', street: 'Str. Lungă 9' }])
+
+    expect(
+      screen.getByRole('radiogroup', { name: CHECKOUT_TEXT.addressHeading }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: /Ana Pop, Str. Lungă 9/ })).toBeInTheDocument()
+  })
+
+  it('says where the order goes once the chosen address is deleted', async () => {
+    const { user } = await renderPage()
+    await user.click(screen.getByRole('button', { name: ADDRESS_TEXT.removeLabel('Ana Pop') }))
+
+    expect(
+      await screen.findByText(ADDRESS_TEXT.removedChosen('Ion Rusu, Str. Bradului 3')),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: /Ion Rusu/ })).toBeChecked()
+  })
+
   it('asks for an address before paying', async () => {
     const { user, pay } = await renderPage([])
     await user.click(pay)
@@ -155,6 +232,7 @@ describe('CheckoutPage payment', () => {
     ['network', true],
     ['server-error', false],
     ['order-closed', false],
+    ['already-paid', true],
   ] as const)('after %s, a retry keeps the same request id: %s', async (code, isSame) => {
     vi.mocked(services.startCheckout).mockRejectedValueOnce(refusal(code))
     const { user, pay } = await renderPage()

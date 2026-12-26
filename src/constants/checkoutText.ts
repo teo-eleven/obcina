@@ -34,6 +34,7 @@ export const CHECKOUT_ERROR_TEXT: Record<CheckoutErrorCode, string> = {
   'unknown-product': 'Nu mai avem în catalog:',
   'insufficient-stock': 'Nu mai avem destul în stoc din:',
   'order-closed': 'Pagina de plată a expirat. Apasă din nou ca să deschizi una nouă.',
+  'already-paid': 'Comanda aceasta e deja plătită. O găsești în cont, la „Comenzile mele”.',
   'too-many-orders': 'Ai încercat de prea multe ori. Mai încearcă peste 10 minute.',
   'server-error': 'Plata nu a putut porni. Nu s-a luat niciun ban. Încearcă din nou.',
   network: 'Nu am putut lua legătura cu magazinul. Verifică conexiunea și încearcă din nou.',

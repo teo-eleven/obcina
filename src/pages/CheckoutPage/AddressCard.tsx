@@ -39,7 +39,7 @@ export function AddressCard({
         />
         <span>
           {CHECKOUT_TEXT.deliverHere}
-          <span className="sr-only">: {address.name}</span>
+          <span className="sr-only">: {`${address.name}, ${address.street}`}</span>
         </span>
       </label>
       <div className="flex flex-wrap gap-3">

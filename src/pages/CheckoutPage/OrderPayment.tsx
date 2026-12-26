@@ -32,7 +32,8 @@ function failureMessage({ code, productIds }: CheckoutFailure, products: readonl
 /** What is bought, what it costs, and the button that opens the Stripe page. */
 export function OrderPayment({ cart, addressId, isAddressOpen }: OrderPaymentProps) {
   const state = useCartProducts(cart)
-  const { isPaying, failure, pay } = usePayment()
+  const order = addressId !== null && !isAddressOpen ? { addressId, lines: cart } : null
+  const { isPaying, failure, pay } = usePayment(order)
   // Said only once the buyer tried to pay, and only while it is still true.
   const [hasTried, setHasTried] = useState(false)
 
@@ -50,9 +51,8 @@ export function OrderPayment({ cart, addressId, isAddressOpen }: OrderPaymentPro
   const subtotal = cartSubtotal(cart, priceOf)
 
   function handlePay() {
-    const isReady = addressId !== null && !isAddressOpen
-    setHasTried(!isReady)
-    if (isReady) void pay({ addressId, lines: cart })
+    setHasTried(order === null)
+    void pay()
   }
 
   const addressProblem = isAddressOpen
