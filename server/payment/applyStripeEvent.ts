@@ -1,5 +1,6 @@
 import type Stripe from 'stripe'
 import type { PaidOutcome } from './markOrderPaid'
+import { readClosedOrder } from './readClosedOrder'
 import { readPayment, type Payment } from './readPayment'
 
 /**
@@ -13,11 +14,19 @@ const NEEDS_A_PERSON: ReadonlySet<PaidOutcome> = new Set([
   'wrong-amount',
 ])
 
+export interface OrderChanges {
+  readonly markPaid: (payment: Payment) => Promise<PaidOutcome>
+  readonly markExpired: (orderId: string) => Promise<void>
+}
+
 /** Changes the order an event is about. An error thrown here makes Stripe send the event again. */
 export async function applyStripeEvent(
   event: Stripe.Event,
-  markPaid: (payment: Payment) => Promise<PaidOutcome>,
+  { markPaid, markExpired }: OrderChanges,
 ): Promise<void> {
+  const closedOrder = readClosedOrder(event)
+  if (closedOrder) return markExpired(closedOrder)
+
   const payment = readPayment(event)
   if (!payment) return
   const outcome = await markPaid(payment)

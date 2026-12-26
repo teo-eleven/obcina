@@ -168,6 +168,15 @@ describe('OrderPlacedPage', () => {
     expect(screen.queryByText(ORDER_PLACED_TEXT.paid)).not.toBeInTheDocument()
   })
 
+  it('says an expired order took no money, and keeps the cart to try again', async () => {
+    answers(order({ status: 'expired' }))
+    await open()
+
+    expect(screen.getByText(ORDER_PLACED_TEXT.expired)).toBeInTheDocument()
+    expect(screen.queryByText(ORDER_PLACED_TEXT.thanks)).not.toBeInTheDocument()
+    expect(cartStore.getSnapshot()).toHaveLength(2)
+  })
+
   it('says a paid order has a product that ran out', async () => {
     answers(order({ status: 'paid', isOutOfStock: true }))
     await open()

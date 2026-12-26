@@ -23,7 +23,7 @@ export function markOrderPaid(db: Firestore, payment: Payment, now: Date): Promi
   const orderRef = db.collection(ORDERS_COLLECTION).doc(payment.orderId)
   return db.runTransaction(async (transaction) => {
     const saved = await transaction.get(orderRef)
-    if (!saved.exists) return 'unknown-order'
+    if (!saved.exists || !saved.updateTime) return 'unknown-order'
     const { status, totalBani, stockNeeded } = saved.data() as SavedOrder
     // `expired` too: a payment made in the last second can be reported after the expiry.
     if (status !== 'pending' && status !== 'expired') return 'already-paid'
@@ -42,12 +42,18 @@ export function markOrderPaid(db: Firestore, payment: Payment, now: Date): Promi
       if (shelf.exists) transaction.update(shelf.ref, { stock: Math.max(0, left[i] ?? 0) })
     })
     const isOutOfStock = left.some((stock) => stock < 0)
-    transaction.update(orderRef, {
-      status: 'paid',
-      paidAt: now.toISOString(),
-      paymentId: payment.paymentId,
-      isOutOfStock,
-    })
+    // Only a backstop: the transaction already keeps what it read from changing. Were that ever to
+    // fail, nothing here is written, and Stripe sends the event again.
+    transaction.update(
+      orderRef,
+      {
+        status: 'paid',
+        paidAt: now.toISOString(),
+        paymentId: payment.paymentId,
+        isOutOfStock,
+      },
+      { lastUpdateTime: saved.updateTime },
+    )
     return isOutOfStock ? 'paid-out-of-stock' : 'paid'
   })
 }
