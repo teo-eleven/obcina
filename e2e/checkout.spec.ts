@@ -66,7 +66,10 @@ test('pays for the cart at the chosen address, and can pay again after coming ba
     },
   ])
 
+  // The page loads again and syncs the cart: leaving waits for that (see accountCartSaved).
+  const synced = accountCartSaved(page)
   await page.goBack()
+  await synced
   await expect(pay).toBeEnabled()
   await pay.click()
   await expect(page.getByRole('heading', { name: 'Stripe' })).toBeVisible()
