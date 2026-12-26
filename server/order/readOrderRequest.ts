@@ -4,7 +4,7 @@ import { slugSchema } from '../../src/schemas'
 import type { Cart } from '../../src/types'
 import { OrderError } from './OrderError'
 
-/** A full 50-line order is about 7 KB of JSON; nothing larger is read. */
+/** A full 50-line order is under 6 KB of JSON; nothing larger is read. */
 export const MAX_ORDER_BODY_BYTES = 8192
 
 // Strict: a price, a total or any other field is a request the shop never sends, so it is refused
@@ -32,7 +32,10 @@ async function readLimited(request: Request): Promise<string> {
   let size = 0
   let text = ''
   for (;;) {
-    const { done, value } = await reader.read()
+    // A buyer who closes the page mid-request is not a server error.
+    const { done, value } = await reader.read().catch(() => {
+      throw new OrderError('invalid-request')
+    })
     if (done) return text + decoder.decode()
     size += value.byteLength
     if (size > MAX_ORDER_BODY_BYTES) {

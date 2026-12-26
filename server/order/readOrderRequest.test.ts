@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
-import { MAX_CART_LINES } from '../../src/constants'
+import { MAX_CART_LINES, MAX_LINE_QUANTITY, SLUG_MAX_LENGTH } from '../../src/constants'
 import { MAX_ORDER_BODY_BYTES, readOrderRequest } from './readOrderRequest'
 
 const post = (body: BodyInit) => new Request('https://obcina.test/api/x', { method: 'POST', body })
@@ -13,6 +13,38 @@ describe('readOrderRequest', () => {
       { productId: 'miere-de-tei', quantity: 2 },
       { productId: 'zacusca', quantity: 1 },
     ])
+  })
+
+  it('reads the largest order the shop can send', async () => {
+    const lines = Array.from({ length: MAX_CART_LINES }, (_, i) =>
+      line(`${i + 10}`.padEnd(SLUG_MAX_LENGTH, 'a'), MAX_LINE_QUANTITY),
+    )
+
+    await expect(send({ lines })).resolves.toEqual(lines)
+  })
+
+  it('reads a body of exactly the limit and refuses one byte more', async () => {
+    const body = JSON.stringify({ lines: [line()] })
+
+    await expect(readOrderRequest(post(body.padEnd(MAX_ORDER_BODY_BYTES)))).resolves.toHaveLength(1)
+    await expect(
+      readOrderRequest(post(body.padEnd(MAX_ORDER_BODY_BYTES + 1))),
+    ).rejects.toMatchObject({ status: 413 })
+  })
+
+  it('treats a request cut off midway as a bad request', async () => {
+    const cut = new ReadableStream({
+      pull(controller) {
+        controller.error(new Error('aborted'))
+      },
+    })
+    const request = new Request('https://obcina.test/api/x', {
+      method: 'POST',
+      body: cut,
+      duplex: 'half',
+    } as RequestInit)
+
+    await expect(readOrderRequest(request)).rejects.toMatchObject({ code: 'invalid-request' })
   })
 
   it.each([

@@ -105,6 +105,12 @@ describe('quoteOrder', () => {
     )
   })
 
+  it('keeps the ids out of the message, which may be logged', () => {
+    const lines = [{ productId: 'strada-secreta-12', quantity: 1 }]
+
+    expect(() => quoteOrder(lines, all)).toThrow(/^Order refused: unknown-product$/)
+  })
+
   it('names every product that is not in the catalogue', () => {
     const lines = [
       { productId: 'miere', quantity: 1 },

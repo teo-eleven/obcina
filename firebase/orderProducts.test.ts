@@ -34,9 +34,7 @@ afterAll(async () => {
 })
 
 const read = (...slugs: string[]) =>
-  readOrderProducts(slugs, (ids) =>
-    db.getAll(...ids.map((id) => db.collection(PRODUCTS_COLLECTION).doc(id))),
-  )
+  db.runTransaction((transaction) => readOrderProducts(slugs, db, transaction))
 
 describe('readOrderProducts', () => {
   it('reads the products asked for, and the jars of a gift basket', async () => {
@@ -51,9 +49,9 @@ describe('readOrderProducts', () => {
   })
 
   it('leaves out what is missing, malformed, or stored under another id', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
 
     await expect(read('nu-exista', 'stricat', 'alt-id')).resolves.toEqual(new Map())
-    expect(warn).toHaveBeenCalledTimes(2)
+    expect(error).toHaveBeenCalledTimes(2)
   })
 })

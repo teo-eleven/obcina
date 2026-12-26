@@ -11,8 +11,9 @@ const STATUS: Record<OrderErrorCode, number> = {
 }
 
 /**
- * An order refused because of what was asked, not because the server failed. It carries only the
- * code and the ids of products in the catalogue's own format, never the request's text.
+ * An order refused because of what was asked, not because the server failed. The ids are
+ * for the answer to the buyer only: they come from the request, so logs get the code alone (which is
+ * all the message holds).
  */
 export class OrderError extends Error {
   readonly code: OrderErrorCode
