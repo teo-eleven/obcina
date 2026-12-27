@@ -69,6 +69,7 @@ const TEXT_ON_BACKGROUND = [
   ['crema-50', 'afina-700'], // primary buttons on hover
   ['crema-50', 'lemn-600'], // buttons that can't be used now (sold out, stock in the cart)
   ['brad-100', 'brad-900'], // footer text
+  ['crema-50', 'brad-900'], // focus ring on footer links
   ['afina-700', 'crema-50'], // link hover, italic heading accents
   ['afina-700', 'brad-100'], // italic accent in the hero heading
   ['afina-700', 'in-100'], // stamp and italic accent in the story

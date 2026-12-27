@@ -19,5 +19,6 @@ export const HOME_TEXT = {
   storyHeadingAccent: 'noastră',
   storyBody:
     'Obcinele sunt dealurile lungi și rotunjite ale Bucovinei, acoperite cu brazi. Între ele sunt sate unde încă se fierbe dulceață în ceaun și se pune zacuscă pentru iarnă. Obcina adună câte puțin din cămara lor și ți-l aduce acasă.',
+  storyMore: 'Mai multe despre noi',
   storyStamp: 'Făcut în Bucovina',
 } as const
