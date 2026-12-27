@@ -9,7 +9,8 @@ export const ORDERS_TEXT = {
   error: 'Nu am putut încărca comenzile. Verifică conexiunea și încearcă din nou.',
   backToAccount: 'Înapoi la cont',
   details: 'Vezi comanda',
-  detailsOf: (date: string, price: string) => `Vezi comanda din ${date}, ${price}`,
+  detailsOf: (date: string, price: string, status: string) =>
+    `Vezi comanda din ${date}, ${price}, ${status.toLowerCase()}`,
   placedOn: (date: string) => `Comanda din ${date}`,
   total: (price: string) => `Total: ${price}`,
 }

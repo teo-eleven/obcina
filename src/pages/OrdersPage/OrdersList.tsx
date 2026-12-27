@@ -22,7 +22,11 @@ export function OrdersList() {
                 <span>{ORDERS_TEXT.total(formatPrice(order.totalBani))}</span>
                 <Link
                   to={`${ORDERS_PATH}/${order.id}`}
-                  aria-label={ORDERS_TEXT.detailsOf(orderDate(order), formatPrice(order.totalBani))}
+                  aria-label={ORDERS_TEXT.detailsOf(
+                    orderDate(order),
+                    formatPrice(order.totalBani),
+                    orderStatusText(order),
+                  )}
                   className="text-brad-700 hover:text-afina-700 inline-flex min-h-11 items-center font-semibold underline"
                 >
                   {ORDERS_TEXT.details}

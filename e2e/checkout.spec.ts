@@ -97,6 +97,18 @@ async function writeOrder(id: string, uid: string, status: string) {
           createdAt: text(new Date().toISOString()),
           totalBani: number(6199),
           shippingBani: number(1999),
+          address: {
+            mapValue: {
+              fields: {
+                name: text('Ana Pop'),
+                phone: text('0722123456'),
+                street: text('Str. Bradului 3'),
+                city: text('Vama'),
+                county: text('Suceava'),
+                postalCode: text('727610'),
+              },
+            },
+          },
           lines: { arrayValue: { values: [{ mapValue: { fields: line } }] } },
         },
       }),
@@ -159,6 +171,7 @@ test('back from paying: waits for the confirmation, then thanks and empties the 
   await page.getByRole('link', { name: /^Vezi comanda din / }).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Detalii comandă')
   await expect(page.getByText('Plătită')).toBeVisible()
+  await expect(page.getByText('Str. Bradului 3')).toBeVisible()
   await writeOrder(id, uid, 'shipped')
   await page.getByRole('button', { name: 'Reîmprospătează' }).click()
   await expect(page.getByText('Trimisă')).toBeVisible()

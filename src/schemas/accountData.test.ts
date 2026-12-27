@@ -22,6 +22,19 @@ describe('orderSchema', () => {
 describe('an order with its details', () => {
   const details = { ...order, shippingBani: 0, lines: [] }
 
+  it('keeps the address it goes to', () => {
+    const address = {
+      name: 'Ana Pop',
+      phone: '0722123456',
+      street: 'Str. Bradului 3',
+      city: 'Vama',
+      county: 'Suceava',
+      postalCode: '727610',
+    }
+
+    expect(orderDetailsSchema.parse({ ...details, address }).address).toEqual(address)
+  })
+
   it.each([
     ['none was saved', {}],
     ['it is broken', { address: { name: 'Ana' } }],

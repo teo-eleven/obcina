@@ -53,12 +53,14 @@ describe('OrdersPage', () => {
     expect(filled).not.toHaveTextContent(ORDER_OUT_OF_STOCK_TEXT)
   })
 
-  it('links each order to its own page, told apart by date and total', async () => {
+  it('links each order to its own page, told apart by date, total and status', async () => {
     vi.mocked(fetchMyOrders).mockResolvedValue([order])
     renderPage()
 
     expect(
-      await screen.findByRole('link', { name: /Vezi comanda din 1 decembrie 2026, 45,98\slei/ }),
+      await screen.findByRole('link', {
+        name: /Vezi comanda din 1 decembrie 2026, 45,98\slei, plătită/,
+      }),
     ).toHaveAttribute('href', '/cont/comenzi/o1')
   })
 
