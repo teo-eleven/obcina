@@ -3,10 +3,11 @@ import react from '@vitejs/plugin-react'
 import { configDefaults } from 'vitest/config'
 import { defineConfig } from 'vite'
 import { devApi } from './config/devApi'
+import { seoPages } from './scripts/seoPages'
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), tailwindcss(), devApi()],
+  plugins: [react(), tailwindcss(), devApi(), seoPages()],
   // Fixed ports so Obcina never collides with other local Vite apps on 5173.
   server: {
     port: 5180,

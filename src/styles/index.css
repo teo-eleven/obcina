@@ -3,6 +3,36 @@
 @import '@fontsource-variable/fraunces/wght-italic.css';
 @import '@fontsource-variable/inter';
 
+/*
+ * Romanian letters outside basic Latin (ă, ș, ț), cut from the fonts above with pyftsubset: about
+ * 2–4 KB each instead of the 34–85 KB files with hundreds of letters the shop never writes. Declared
+ * last, so they win for these letters; any other letter still gets the full file. Licence: OFL.
+ */
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('./fonts/inter-ro-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0102-0103, U+015E-015F, U+0162-0163, U+0218-021B;
+}
+@font-face {
+  font-family: 'Fraunces Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('./fonts/fraunces-ro-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0102-0103, U+015E-015F, U+0162-0163, U+0218-021B;
+}
+@font-face {
+  font-family: 'Fraunces Variable';
+  font-style: italic;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('./fonts/fraunces-ro-wght-italic.woff2') format('woff2-variations');
+  unicode-range: U+0102-0103, U+015E-015F, U+0162-0163, U+0218-021B;
+}
+
 /* Obcina brand tokens — see docs/BRAND.md */
 @theme {
   --font-display: 'Fraunces Variable', Georgia, serif;

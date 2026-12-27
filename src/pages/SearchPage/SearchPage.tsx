@@ -1,4 +1,6 @@
+import { PageHead } from '../../components'
 import {
+  SEARCH_DESCRIPTION,
   SEARCH_MAX_LENGTH,
   SEARCH_MIN_LENGTH,
   SEARCH_PARAM,
@@ -22,7 +24,7 @@ export function SearchPage() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-12">
-      <title>{pageTitle(SEARCH_TEXT.pageTitle)}</title>
+      <PageHead title={pageTitle(SEARCH_TEXT.pageTitle)} description={SEARCH_DESCRIPTION} />
       <h1 className="text-3xl font-semibold sm:text-4xl">{SEARCH_TEXT.heading}</h1>
       {length > 0 && length < SEARCH_MIN_LENGTH ? (
         <p className="text-lemn-600 mt-3 text-lg">{SEARCH_TEXT.tooShort}</p>
