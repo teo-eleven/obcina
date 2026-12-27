@@ -1,4 +1,5 @@
-import { HOME_TEXT } from '../../constants'
+import { Link } from 'react-router'
+import { HOME_TEXT, INFO_PATHS } from '../../constants'
 import { LindenLeaf, Stamp } from '../../components'
 
 export function Story() {
@@ -36,6 +37,14 @@ export function Story() {
             <i className="text-afina-700 font-medium">{HOME_TEXT.storyHeadingAccent}</i>
           </h2>
           <p className="mt-4 text-lg">{HOME_TEXT.storyBody}</p>
+          <p className="mt-2">
+            <Link
+              to={INFO_PATHS.about}
+              className="text-brad-700 hover:text-afina-700 inline-flex min-h-11 items-center font-semibold underline"
+            >
+              {HOME_TEXT.storyMore}
+            </Link>
+          </p>
           <Stamp className="mt-6">{HOME_TEXT.storyStamp}</Stamp>
         </div>
         <LindenLeaf className="mx-auto w-28 md:w-36" />

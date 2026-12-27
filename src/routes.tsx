@@ -1,7 +1,18 @@
 import type { RouteObject } from 'react-router'
 import { Layout, AppLoading, RequireAccount, RouteError } from './components'
+import { INFO_PATHS } from './constants'
 import { HomePage } from './pages/HomePage'
 import { NotFoundPage } from './pages/NotFoundPage'
+import type { InfoPageId } from './types'
+
+// About, contact and the policies: one page component, a text for each.
+const infoRoutes: RouteObject[] = (Object.keys(INFO_PATHS) as InfoPageId[]).map((id) => ({
+  path: INFO_PATHS[id],
+  lazy: async () => {
+    const { InfoPage } = await import('./pages/InfoPage')
+    return { element: <InfoPage key={id} id={id} /> }
+  },
+}))
 
 export const routes: RouteObject[] = [
   {
@@ -62,6 +73,7 @@ export const routes: RouteObject[] = [
         path: 'cos',
         lazy: async () => ({ Component: (await import('./pages/CartPage')).CartPage }),
       },
+      ...infoRoutes,
       { path: '*', element: <NotFoundPage /> },
     ],
   },

@@ -28,6 +28,7 @@ const PAGES = [
   { slug: 'cautare', path: '/cautare?q=miere&stoc=da&ordine=pret-crescator' },
   // F5: the account page (forms; Firebase Auth arrives with it).
   { slug: 'cont', path: '/cont' },
+  { slug: 'livrare', path: '/livrare' },
 ]
 
 // Minimum category scores, 0–1. Performance rises to 0.9 at step 11.2.
