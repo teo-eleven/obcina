@@ -1,2 +1,4 @@
 User-agent: *
 Allow: /
+
+Sitemap: https://obcina.vercel.app/sitemap.xml

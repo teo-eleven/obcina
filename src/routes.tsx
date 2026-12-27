@@ -28,7 +28,7 @@ export const routes: RouteObject[] = [
       },
       {
         path: 'produs/:slug',
-        lazy: async () => ({ Component: (await import('./pages/ProductPage')).ProductPage }),
+        lazy: async () => (await import('./pages/ProductPage')).productRoute,
       },
       {
         path: 'cautare',

@@ -1,17 +1,17 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { CATEGORIES } from '../../constants'
+import { CATEGORIES, PRODUCT_SEO } from '../../constants'
 import { SEED_PRODUCTS } from '../../constants/seedProducts'
 import { formatPrice, stockLabel, stockLevel } from '../../utils'
 import type { Product } from '../../types'
 import { fetchProduct, fetchProductsBySlugs } from '../../services'
 import { renderWithRouter } from '../../test/renderWithRouter'
-import { ProductPage } from '.'
+import { productRoute } from '.'
 
 vi.mock('../../services/productsRepository')
 
-const ROUTES = [{ path: '/produs/:slug', element: <ProductPage /> }]
+const ROUTES = [{ path: '/produs/:slug', ...productRoute }]
 const bySlug = (slug: string): Product => {
   const product = SEED_PRODUCTS.find((candidate) => candidate.slug === slug)
   if (!product) throw new Error(`No seed product ${slug}`)
@@ -33,10 +33,14 @@ describe('ProductPage', () => {
     vi.restoreAllMocks()
   })
 
-  it('announces loading while the product is fetched', async () => {
-    vi.mocked(fetchProduct).mockReturnValue(new Promise(() => undefined))
-
+  it('announces loading while a retry reads the product', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    vi.mocked(fetchProduct)
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockReturnValue(new Promise(() => undefined))
     renderWithRouter(ROUTES, '/produs/miere-de-tei')
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Încearcă din nou' }))
 
     expect(await screen.findByRole('status')).toHaveTextContent('Se încarcă produsul…')
     // The tab must not keep the previous page's name while this one loads.
@@ -68,7 +72,7 @@ describe('ProductPage', () => {
   it('treats a route without a slug as not found', async () => {
     vi.mocked(fetchProduct).mockResolvedValue(null)
 
-    renderWithRouter([{ path: '/produs', element: <ProductPage /> }], '/produs')
+    renderWithRouter([{ path: '/produs', ...productRoute }], '/produs')
 
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Borcanul ăsta nu e în cămară' }),
@@ -98,7 +102,7 @@ describe('ProductPage', () => {
 
     await screen.findByRole('heading', { level: 1, name: 'Miere de tei' })
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
-    expect(document.title).toBe('Miere de tei — Obcina')
+    expect(document.title).toBe(PRODUCT_SEO['miere-de-tei']?.title)
   })
 
   it('shows an enabled "Adaugă în coș" button for a product in stock', async () => {

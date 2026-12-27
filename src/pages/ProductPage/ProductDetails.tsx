@@ -1,5 +1,5 @@
-import { AddToCartButton, OnceLink, ProductImage, Stamp } from '../../components'
-import { CATALOG_TEXT, CATEGORIES, pageTitle } from '../../constants'
+import { AddToCartButton, OnceLink, PageHead, ProductImage, Stamp } from '../../components'
+import { CATALOG_TEXT, CATEGORIES, pageTitle, PRODUCT_SEO } from '../../constants'
 import { formatPrice, stockLabel, stockLevel } from '../../utils'
 import type { Product } from '../../types'
 import { BasketContents } from './BasketContents'
@@ -7,11 +7,15 @@ import { BasketContents } from './BasketContents'
 export function ProductDetails({ product }: { product: Product }) {
   const shelf = CATEGORIES.find((category) => category.slug === product.category)
   const stock = product.kind === 'product' ? stockLevel(product.stock) : null
+  const seo = PRODUCT_SEO[product.slug]
   const warning = stock && stockLabel(stock)
 
   return (
     <article className="grid gap-10 md:grid-cols-2">
-      <title>{pageTitle(product.name)}</title>
+      <PageHead
+        title={seo?.title ?? pageTitle(product.name)}
+        description={seo?.description ?? product.description}
+      />
       <ProductImage product={product} isPriority isSoldOut={stock?.kind === 'out'} />
       <div>
         {shelf && (

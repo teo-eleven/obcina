@@ -1,18 +1,8 @@
 // The information pages' text: about, contact and the shop's policies (PLAN P2). Everything here
 // must stay true of what the shop does: delivery amounts come in from constants/shipping.ts.
 import type { InfoPageId, InfoPageText } from '../types'
-import { INFO_PATHS } from './navigation'
 
 const PROJECT_URL = 'https://github.com/teo-eleven/obcina'
-
-export const INFO_NAV_LABEL = 'Informații'
-export const INFO_NAV_TEXT: Record<InfoPageId, string> = {
-  about: 'Despre noi',
-  contact: 'Contact',
-  delivery: 'Livrare',
-  returns: 'Retur',
-  privacy: 'Confidențialitate',
-}
 
 interface DeliveryAmounts {
   /** What delivery costs, and from what order value it is free, as shown to the shopper. */
@@ -158,8 +148,3 @@ export const infoPages = ({
     ],
   },
 })
-
-export const INFO_LINKS = (Object.keys(INFO_PATHS) as InfoPageId[]).map((id) => ({
-  to: INFO_PATHS[id],
-  label: INFO_NAV_TEXT[id],
-}))
