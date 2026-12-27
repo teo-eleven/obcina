@@ -8,6 +8,12 @@ export function shippingCost(subtotalBani: number): number {
   return isEmpty || subtotalBani >= FREE_SHIPPING_THRESHOLD_BANI ? 0 : SHIPPING_COST_BANI
 }
 
+/** What is still to be added to a cart worth `subtotalBani` until delivery is free, in bani. */
+export function missingForFreeShipping(subtotalBani: number): number {
+  assertBani(subtotalBani, 'A subtotal')
+  return Math.max(0, FREE_SHIPPING_THRESHOLD_BANI - subtotalBani)
+}
+
 /**
  * What the buyer pays: the subtotal plus delivery, in bani. It can't overflow: delivery is only
  * charged below the free threshold, so near the top of the safe range it adds nothing.
