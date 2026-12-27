@@ -2,14 +2,16 @@ import { useState } from 'react'
 import { CartTotals, FormError, LoadError, OrderLines } from '../../components'
 import {
   CART_TEXT,
+  CASH_UNSURE_TEXT,
   CHECKOUT_ERROR_TEXT,
   CHECKOUT_TEXT,
   DISABLED_BUTTON,
   PRIMARY_BUTTON,
 } from '../../constants'
 import { hasUnreadLines, useCartProducts } from '../../hooks'
-import type { AddressSlot, Cart, CheckoutFailure, Product } from '../../types'
+import type { AddressSlot, Cart, CheckoutFailure, PaymentMethod, Product } from '../../types'
 import { cartSubtotal, formatPrice, orderTotal, reconcileCart } from '../../utils'
+import { PaymentMethodChoice } from './PaymentMethodChoice'
 import { usePayment } from './usePayment'
 
 interface OrderPaymentProps {
@@ -21,17 +23,23 @@ interface OrderPaymentProps {
 }
 
 /** The refusal in Romanian, with the names of the products it is about. */
-function failureMessage({ code, productIds }: CheckoutFailure, products: readonly Product[]) {
+function failureMessage(
+  { code, productIds }: CheckoutFailure,
+  products: readonly Product[],
+  payment: PaymentMethod,
+) {
+  if (payment === 'cash' && (code === 'server-error' || code === 'network')) return CASH_UNSURE_TEXT
   const names = products.filter((p) => productIds.includes(p.slug)).map((p) => p.name)
   return names.length > 0
     ? `${CHECKOUT_ERROR_TEXT[code]} ${names.join(', ')}.`
     : CHECKOUT_ERROR_TEXT[code]
 }
 
-/** What is bought, what it costs, and the button that opens the Stripe page. */
+/** What is bought, what it costs, how it is paid, and the button that orders it. */
 export function OrderPayment({ cart, addressId, isAddressOpen }: OrderPaymentProps) {
   const state = useCartProducts(cart)
-  const order = addressId !== null && !isAddressOpen ? { addressId, lines: cart } : null
+  const [payment, setPayment] = useState<PaymentMethod>('card')
+  const order = addressId !== null && !isAddressOpen ? { addressId, payment, lines: cart } : null
   const { isPaying, failure, pay } = usePayment(order)
   // Said only once the buyer tried to pay, and only while it is still true.
   const [hasTried, setHasTried] = useState(false)
@@ -52,6 +60,10 @@ export function OrderPayment({ cart, addressId, isAddressOpen }: OrderPaymentPro
     return product ? [{ ...line, name: product.name, priceBani: product.priceBani }] : []
   })
   const subtotal = cartSubtotal(cart, priceOf)
+  const total = formatPrice(orderTotal(subtotal))
+  const isCash = payment === 'cash'
+  const busyText = isCash ? CHECKOUT_TEXT.placing : CHECKOUT_TEXT.paying
+  const orderText = isCash ? CHECKOUT_TEXT.placeCash(total) : CHECKOUT_TEXT.pay(total)
 
   function handlePay() {
     setHasTried(order === null)
@@ -62,12 +74,13 @@ export function OrderPayment({ cart, addressId, isAddressOpen }: OrderPaymentPro
     ? CHECKOUT_TEXT.addressUnsaved
     : addressId === null && CHECKOUT_TEXT.addressNeeded
   const message =
-    (hasTried && addressProblem) || (failure && failureMessage(failure, products)) || null
+    (hasTried && addressProblem) || (failure && failureMessage(failure, products, payment)) || null
 
   return (
     <div className="flex flex-col gap-5">
       <OrderLines lines={lines} />
       <CartTotals subtotal={subtotal} className="border-in-100 rounded-md border p-5" />
+      <PaymentMethodChoice chosen={payment} onChoose={setPayment} isBusy={isPaying} />
       <FormError message={message} />
       <button
         type="button"
@@ -75,9 +88,11 @@ export function OrderPayment({ cart, addressId, isAddressOpen }: OrderPaymentPro
         onClick={handlePay}
         className={`${PRIMARY_BUTTON} ${DISABLED_BUTTON}`}
       >
-        {isPaying ? CHECKOUT_TEXT.paying : CHECKOUT_TEXT.pay(formatPrice(orderTotal(subtotal)))}
+        {isPaying ? busyText : orderText}
       </button>
-      <p className="text-lemn-600 text-sm">{CHECKOUT_TEXT.testMode}</p>
+      <p className="text-lemn-600 text-sm">
+        {isCash ? CHECKOUT_TEXT.testModeCash : CHECKOUT_TEXT.testMode}
+      </p>
     </div>
   )
 }

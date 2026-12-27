@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { startCheckout } from './checkout'
+import { placeCashOrder, startCheckout } from './checkout'
 
 vi.mock('./auth', () => ({ currentIdToken: vi.fn(async () => 'token') }))
 
@@ -7,6 +7,7 @@ const URL_OK = 'https://checkout.stripe.com/c/pay/cs_test_1'
 const request = {
   requestId: '3f0c1f5e-6a53-4c0e-9d5b-0a1c2d3e4f50',
   addressId: '1' as const,
+  payment: 'card' as const,
   lines: [{ productId: 'miere', quantity: 2, priceBani: 1 }],
 }
 const fetchMock = vi.fn<typeof fetch>()
@@ -49,6 +50,19 @@ describe('startCheckout', () => {
     answer(body, status)
 
     await expect(startCheckout(request)).rejects.toMatchObject({ code: 'server-error' })
+  })
+
+  it('gives the id of a cash order, and only a real one', async () => {
+    const cash = { ...request, payment: 'cash' as const }
+    const id = 'a'.repeat(40)
+    answer({ orderId: id })
+    await expect(placeCashOrder(cash)).resolves.toBe(id)
+    expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toMatchObject({
+      payment: 'cash',
+    })
+
+    answer({ orderId: '../cont' })
+    await expect(placeCashOrder(cash)).rejects.toMatchObject({ code: 'server-error' })
   })
 
   it('treats an answer that is not JSON as a server error', async () => {

@@ -48,13 +48,18 @@ async function openOrClose(order: PlacedOrder, deps: CheckoutDeps): Promise<stri
   }
 }
 
-/** `POST /api/checkout`: saves the signed-in buyer's order and answers with its Stripe page. */
+/**
+ * `POST /api/checkout`: saves the signed-in buyer's order and answers with its Stripe page, or with
+ * its id when it is paid in cash on delivery.
+ */
 export async function handleCheckout(request: Request, deps: CheckoutDeps): Promise<Response> {
   try {
     const origin = siteOrigin(request, deps.env)
     const { uid, email } = await accountOf(request, deps.verifyToken)
     const buyer = { uid, email: email ?? null, origin }
-    const order = await deps.place(buyer, await readOrderRequest(request))
+    const asked = await readOrderRequest(request)
+    const order = await deps.place(buyer, asked)
+    if (asked.payment === 'cash') return answer({ orderId: order.id }, 200)
     return answer({ url: await openOrClose(order, deps) }, 200)
   } catch (error) {
     if (error instanceof OrderError) {

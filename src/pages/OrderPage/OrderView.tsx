@@ -1,5 +1,5 @@
 import { AddressText, OrderSummary } from '../../components'
-import { ORDER_TEXT } from '../../constants'
+import { ORDER_TEXT, PAYMENT_METHOD_TEXT } from '../../constants'
 import type { OrderDetails } from '../../types'
 import { orderDate, orderStatusText } from '../../utils'
 
@@ -12,6 +12,12 @@ export function OrderView({ order }: { readonly order: OrderDetails }) {
         <dd>{orderDate(order)}</dd>
         <dt className="text-lemn-600">{ORDER_TEXT.status}</dt>
         <dd className="font-semibold">{orderStatusText(order)}</dd>
+        {order.payment && (
+          <>
+            <dt className="text-lemn-600">{ORDER_TEXT.payment}</dt>
+            <dd>{PAYMENT_METHOD_TEXT[order.payment]}</dd>
+          </>
+        )}
       </dl>
       <h2 className="mb-2 text-xl font-semibold">{ORDER_TEXT.products}</h2>
       <OrderSummary order={order} />

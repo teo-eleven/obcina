@@ -7,6 +7,9 @@ const ORDER_DATE = new Intl.DateTimeFormat('ro-RO', { dateStyle: 'long' })
 export const orderDate = (order: Pick<Order, 'createdAt'>): string =>
   ORDER_DATE.format(new Date(order.createdAt))
 
+/** The page that shows an order just placed or paid. */
+export const orderPlacedPath = (id: string): string => `/comanda/succes?comanda=${id}`
+
 export function orderStatusText({
   status,
   isOutOfStock,

@@ -1,5 +1,5 @@
 // The /comanda page's text (team rule: UI text lives in constants/).
-import type { CheckoutErrorCode } from '../types'
+import type { CheckoutErrorCode, PaymentMethod } from '../types'
 
 export const CHECKOUT_TEXT = {
   title: 'Finalizează comanda',
@@ -18,18 +18,32 @@ export const CHECKOUT_TEXT = {
   cartChanged: 'Stocul s-a schimbat între timp. Verifică întâi coșul.',
   pay: (total: string) => `Plătește ${total}`,
   paying: 'Se deschide plata…',
+  paymentHeading: 'Cum plătești',
+  placeCash: (total: string) => `Trimite comanda: ${total} la livrare`,
+  placing: 'Se trimite comanda…',
   testMode: 'Magazin demonstrativ: plata e de probă și nu se ia niciun ban.',
+  testModeCash: 'Magazin demonstrativ: comanda e de probă și nu se livrează nimic.',
   // Shown on the Stripe page, next to the delivery fee.
   delivery: 'Livrare prin curier',
   backToCart: 'Înapoi la coș',
 }
 
+/** How an order is paid; an order's own page says it too. */
+export const PAYMENT_METHOD_TEXT: Record<PaymentMethod, string> = {
+  card: 'Cu cardul, acum',
+  cash: 'Ramburs, la livrare',
+}
+
+/** A cash order with no clear answer: it may be placed already, and asking again finds it. */
+export const CASH_UNSURE_TEXT =
+  'Nu știm sigur dacă a ajuns comanda. Trimite-o din nou: nu se înregistrează de două ori.'
+
 /** What went wrong when paying, and what the buyer can do about it. */
 export const CHECKOUT_ERROR_TEXT: Record<CheckoutErrorCode, string> = {
   'invalid-request': 'Nu am putut citi comanda. Reîncarcă pagina și încearcă din nou.',
   'too-large': 'Comanda e prea mare. Scoate câteva produse din coș.',
-  'signed-out': 'Sesiunea a expirat. Ieși din cont, intră din nou și reia plata.',
-  'forbidden-origin': 'Plata se poate face doar de pe site-ul Obcina.',
+  'signed-out': 'Sesiunea a expirat. Ieși din cont, intră din nou și reia comanda.',
+  'forbidden-origin': 'Comanda se poate trimite doar de pe site-ul Obcina.',
   'unknown-address': 'Adresa aleasă nu mai există. Reîncarcă pagina și alege alta.',
   'unknown-product': 'Nu mai avem în catalog:',
   'insufficient-stock': 'Nu mai avem destul în stoc din:',

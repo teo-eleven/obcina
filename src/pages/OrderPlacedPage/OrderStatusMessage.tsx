@@ -13,6 +13,7 @@ type Situation = Omit<OrderStatusMessageProps, 'onCheckAgain'>
 
 function messageFor({ status, isOutOfStock, isLate }: Situation): string {
   if (status === 'expired') return ORDER_PLACED_TEXT.expired
+  if (status === 'placed') return ORDER_PLACED_TEXT.placed
   if (status === 'paid' && isOutOfStock) return ORDER_PLACED_TEXT.outOfStock
   if (status !== 'pending') return ORDER_PLACED_TEXT.paid
   return isLate ? ORDER_PLACED_TEXT.late : ORDER_PLACED_TEXT.waiting

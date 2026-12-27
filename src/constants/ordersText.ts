@@ -20,6 +20,7 @@ export const ORDER_OUT_OF_STOCK_TEXT = 'Plătită, fără stoc'
 
 export const ORDER_STATUS_TEXT: Record<OrderStatus, string> = {
   pending: 'Așteaptă plata',
+  placed: 'Înregistrată',
   paid: 'Plătită',
   shipped: 'Trimisă',
   delivered: 'Livrată',
@@ -34,6 +35,7 @@ export const ORDER_TEXT = {
   notFound: 'Nu am găsit comanda aceasta în contul tău.',
   placedOn: 'Plasată pe',
   status: 'Stare',
+  payment: 'Plată',
   products: 'Produse',
   address: 'Adresa de livrare',
   backToOrders: 'Înapoi la comenzi',

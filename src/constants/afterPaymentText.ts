@@ -1,4 +1,4 @@
-// The pages Stripe sends the buyer back to: /comanda/succes and /comanda/anulata.
+// The pages after ordering, where Stripe also sends the buyer back: /comanda/succes and /comanda/anulata.
 
 export const ORDER_PLACED_TEXT = {
   title: 'Comanda ta',
@@ -7,6 +7,7 @@ export const ORDER_PLACED_TEXT = {
   error: 'Nu am putut încărca comanda. Verifică conexiunea și încearcă din nou.',
   notFound: 'Nu am găsit comanda aceasta în contul tău.',
   paid: 'Plata e confirmată. Pregătim pachetul.',
+  placed: 'Am primit comanda. Plătești curierului, la livrare.',
   outOfStock:
     'Plata e confirmată, dar un produs s-a terminat chiar înainte. Te contactăm pe email pentru înlocuire sau banii înapoi.',
   waiting: 'Așteptăm confirmarea plății. Durează de obicei câteva secunde.',
