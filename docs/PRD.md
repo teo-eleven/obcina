@@ -9,8 +9,8 @@ Când o decizie de aici se schimbă, se schimbă întâi în acest fișier.
 
 ## Problemă
 
-Proiectul integrator cere un magazin online complet: min. 5 produse, branding, coș funcțional,
-simulare de plată, design responsive (60% din notă), demonstrat live la final.
+Proiectul final la Comerț electronic cere un magazin online funcțional, demonstrat live în 5–7 minute. Baremul de 10 puncte
+și starea fiecărei cerințe: [CERINTE.md](CERINTE.md).
 
 Ca produs: gusturile de munte din Bucovina (dulcețuri, miere, zacuscă, brânzeturi, ceaiuri) se
 găsesc greu în afara zonei, iar cine le-a gustat o dată în vacanță nu are de unde să le comande.
