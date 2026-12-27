@@ -1,7 +1,12 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { ORDER_OUT_OF_STOCK_TEXT, ORDERS_TEXT } from '../../constants'
+import {
+  ORDER_OUT_OF_STOCK_TEXT,
+  ORDER_STATUS_TEXT,
+  ORDERS_TEXT,
+  REFRESH_TEXT,
+} from '../../constants'
 import { renderWithRouter } from '../../test/renderWithRouter'
 import type { Order } from '../../types'
 import { OrdersPage } from './OrdersPage'
@@ -46,6 +51,37 @@ describe('OrdersPage', () => {
     ).getAllByRole('listitem')
     expect(short).toHaveTextContent(ORDER_OUT_OF_STOCK_TEXT)
     expect(filled).not.toHaveTextContent(ORDER_OUT_OF_STOCK_TEXT)
+  })
+
+  it('links each order to its own page, told apart by date, total and status', async () => {
+    vi.mocked(fetchMyOrders).mockResolvedValue([order])
+    renderPage()
+
+    expect(
+      await screen.findByRole('link', {
+        name: /Vezi comanda din 1 decembrie 2026, 45,98\slei, plătită/,
+      }),
+    ).toHaveAttribute('href', '/cont/comenzi/o1')
+  })
+
+  it('reads again on "Reîmprospătează", keeping the list when that fails', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    vi.mocked(fetchMyOrders)
+      .mockResolvedValueOnce([{ ...order, status: 'pending' }])
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValueOnce([order])
+    const user = userEvent.setup()
+    renderPage()
+    const button = await screen.findByRole('button', { name: REFRESH_TEXT.refresh })
+
+    await user.click(button)
+    expect(await screen.findByText(REFRESH_TEXT.error)).toBeInTheDocument()
+    expect(screen.getByText(ORDER_STATUS_TEXT.pending)).toBeInTheDocument()
+
+    await user.click(button)
+    expect(await screen.findByText(ORDER_STATUS_TEXT.paid)).toBeInTheDocument()
+    expect(screen.getByText(REFRESH_TEXT.done)).toBeInTheDocument()
+    expect(button).toHaveFocus()
   })
 
   it('says when there is no order yet, with the way back to the account', async () => {

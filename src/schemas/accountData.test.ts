@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { orderSchema } from './accountData'
+import { orderDetailsSchema, orderSchema } from './accountData'
 
 const order = { uid: 'u1', status: 'paid', totalBani: 4598, createdAt: '2026-12-01T10:00:00Z' }
 
@@ -16,5 +16,29 @@ describe('orderSchema', () => {
     ['no owner', { ...order, uid: '' }],
   ])('refuses %s', (_label, data) => {
     expect(orderSchema.safeParse(data).success).toBe(false)
+  })
+})
+
+describe('an order with its details', () => {
+  const details = { ...order, shippingBani: 0, lines: [] }
+
+  it('keeps the address it goes to', () => {
+    const address = {
+      name: 'Ana Pop',
+      phone: '0722123456',
+      street: 'Str. Bradului 3',
+      city: 'Vama',
+      county: 'Suceava',
+      postalCode: '727610',
+    }
+
+    expect(orderDetailsSchema.parse({ ...details, address }).address).toEqual(address)
+  })
+
+  it.each([
+    ['none was saved', {}],
+    ['it is broken', { address: { name: 'Ana' } }],
+  ])('is still shown without its address when %s', (_label, over) => {
+    expect(orderDetailsSchema.parse({ ...details, ...over }).address).toBeUndefined()
   })
 })

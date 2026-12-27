@@ -1,7 +1,6 @@
 import { useRef } from 'react'
-import { LoadError, OrderLines } from '../../components'
-import { CART_TEXT, ORDER_PLACED_TEXT } from '../../constants'
-import { formatPrice } from '../../utils'
+import { LoadError, OrderSummary } from '../../components'
+import { ORDER_PLACED_TEXT } from '../../constants'
 import { OrderStatusMessage } from './OrderStatusMessage'
 import type { usePlacedOrder } from './usePlacedOrder'
 
@@ -43,19 +42,7 @@ export function PlacedOrderDetails({
         isLate={isLate}
         onCheckAgain={andKeepFocus(checkAgain)}
       />
-      <OrderLines lines={order.lines} />
-      <dl className="mt-4 space-y-2">
-        <div className="flex justify-between gap-4">
-          <dt>{CART_TEXT.shipping}</dt>
-          <dd>
-            {order.shippingBani === 0 ? CART_TEXT.freeShipping : formatPrice(order.shippingBani)}
-          </dd>
-        </div>
-        <div className="flex justify-between gap-4 text-lg font-semibold">
-          <dt>{CART_TEXT.total}</dt>
-          <dd>{formatPrice(order.totalBani)}</dd>
-        </div>
-      </dl>
+      <OrderSummary order={order} />
     </div>
   )
 }
