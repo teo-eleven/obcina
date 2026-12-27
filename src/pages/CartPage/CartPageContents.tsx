@@ -1,7 +1,7 @@
 import { CART_TEXT, CHECKOUT_PATH, PRIMARY_BUTTON } from '../../constants'
 import { useEffect, useRef } from 'react'
 import { Link } from 'react-router'
-import { CartTotals, LoadError } from '../../components'
+import { CartTotals, FreeShippingProgress, LoadError } from '../../components'
 import { hasUnreadLines, useCart, useCartProducts } from '../../hooks'
 import type { Cart, CartChange, Product } from '../../types'
 import { cartLimit, cartSubtotal, reconcileCart } from '../../utils'
@@ -98,7 +98,10 @@ export function CartPageContents({ cart, onCorrected }: CartPageContentsProps) {
             {CART_TEXT.updatingTotals}
           </output>
         ) : (
-          <CartTotals subtotal={subtotal} className="border-in-100 rounded-md border p-5" />
+          <>
+            <FreeShippingProgress subtotal={subtotal} />
+            <CartTotals subtotal={subtotal} className="border-in-100 rounded-md border p-5" />
+          </>
         )}
         {/* Signed out, /comanda sends the shopper to sign in and back (RequireAccount). */}
         <Link to={CHECKOUT_PATH} className={`${PRIMARY_BUTTON} text-center`}>

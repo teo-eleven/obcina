@@ -35,11 +35,11 @@ Stare: ✅ gata · 🟡 parțial sau nedovedit pe link-ul live · ❌ lipsește.
 | 6. URL-uri și texte alternative                           | 0,25   | ✅    | `/produs/dulceata-de-afine`, `alt` descriptiv la fiecare produs                                        | –      |
 | 6. Audit Lighthouse interpretat                           | 0,25   | 🟡    | măsurat (mai jos), neinterpretat                                                                       | P7     |
 | 7. Strategie de promovare și canale                       | 0,25   | ❌    |                                                                                                        | P6     |
-| 7. Campanie promoțională în magazin                       | 0,25   | ❌    | livrarea gratuită de la 200 lei există, dar nu e anunțată ca ofertă                                    | P4     |
+| 7. Campanie promoțională în magazin                       | 0,25   | ✅    | transport gratuit de la 200 lei: banner pe pagina de start, iar coșul spune cât mai lipsește           | P4     |
 | 8. Prezentare, demonstrație, justificare, întrebări       | 1      | ❌    | deciziile sunt în `docs/adr/`; lipsesc scenariul de 5–7 minute și întrebările pregătite                | P8     |
 | 9. Din oficiu                                             | 1      | ✅    |                                                                                                        | –      |
 
-**Estimarea noastră, nu nota profesorului:** ✅ înseamnă 6 puncte, 🟡 1,5 puncte, ❌ 2,5 puncte.
+**Estimarea noastră, nu nota profesorului:** ✅ înseamnă 6,25 puncte, 🟡 1,5 puncte, ❌ 2,25 puncte.
 
 ## Ce mai cer fișele de laborator
 

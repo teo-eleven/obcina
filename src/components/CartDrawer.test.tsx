@@ -138,6 +138,22 @@ describe('CartDrawer', () => {
 
       expect(shippingCost(2 * honey.priceBani + jam.priceBani + 4 * firHoney.priceBani)).toBe(0)
       expect(text(rowOf('Transport')?.textContent)).toContain('gratuit')
+      expect(screen.getByText('Ai transport gratuit la această comandă.')).toBeInTheDocument()
+    })
+
+    it('promises no free delivery for more than the stock left', async () => {
+      cartStore.addItem(firHoney.slug, 4)
+      fetchProductsBySlugs.mockImplementation((slugs: readonly string[]) =>
+        Promise.resolve(
+          SEED_PRODUCTS.filter((p) => slugs.includes(p.slug)).map((p) =>
+            p.slug === firHoney.slug ? { ...p, stock: 1 } : p,
+          ),
+        ),
+      )
+      renderDrawer()
+      await screen.findByRole('list', { name: 'Produse în coș' })
+
+      expect(screen.queryByText(/transport gratuit|transportul e gratuit/)).not.toBeInTheDocument()
     })
 
     it('removes a line with "Scoate … din coș" and announces it', async () => {

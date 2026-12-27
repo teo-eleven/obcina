@@ -69,6 +69,7 @@ const TEXT_ON_BACKGROUND = [
   ['crema-50', 'afina-700'], // primary buttons on hover
   ['crema-50', 'lemn-600'], // buttons that can't be used now (sold out, stock in the cart)
   ['brad-100', 'brad-900'], // footer text
+  ['lemn-800', 'miere-300'], // campaign banner
   ['crema-50', 'brad-900'], // focus ring on footer links
   ['afina-700', 'crema-50'], // link hover, italic heading accents
   ['afina-700', 'brad-100'], // italic accent in the hero heading
@@ -77,7 +78,7 @@ const TEXT_ON_BACKGROUND = [
 ] as const
 
 // Tokens never used for text or behind text: illustrations, focus rings, decorative fills.
-const DECORATIVE_ONLY = ['brad-500', 'afina-500', 'miere-500', 'miere-300'] as const
+const DECORATIVE_ONLY = ['brad-500', 'afina-500', 'miere-500'] as const
 
 describe('brand colour contrast', () => {
   const tokens = readBrandTokens()

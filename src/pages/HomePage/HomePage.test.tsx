@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
-import { CATEGORIES } from '../../constants'
+import { CAMPAIGN_TEXT, CATEGORIES } from '../../constants'
 import { HomePage } from '.'
 
 // Category cards are router links, so the page needs a router around it.
@@ -17,6 +17,17 @@ describe('HomePage', () => {
     renderHome()
 
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+  })
+
+  it('opens with the free delivery offer, leading to the products', () => {
+    renderHome()
+
+    const offer = screen.getByRole('region', { name: CAMPAIGN_TEXT.label })
+    expect(offer).toHaveTextContent(/Transport gratuit de la 200,00\slei/)
+    expect(within(offer).getByRole('link', { name: CAMPAIGN_TEXT.cta })).toHaveAttribute(
+      'href',
+      '/cautare',
+    )
   })
 
   it('lists every category', () => {

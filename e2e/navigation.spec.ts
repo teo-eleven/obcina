@@ -40,7 +40,7 @@ test.describe('home page', () => {
     // Focus really moves into the content, so the next Tab reaches the first control in it.
     await expect(page.locator('main#continut')).toBeFocused()
     await page.keyboard.press(tabKey(browserName))
-    await expect(page.getByRole('link', { name: 'Vezi ce avem în cămară' })).toBeFocused()
+    await expect(page.getByRole('link', { name: 'Alege produse' })).toBeFocused()
   })
 })
 

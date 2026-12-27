@@ -3,9 +3,10 @@ import { useEffect, useRef } from 'react'
 import { Link } from 'react-router'
 import { hasUnreadLines, useCart, useCartProducts } from '../hooks'
 import type { Cart, Product } from '../types'
-import { cartSubtotal } from '../utils'
+import { cartSubtotal, reconcileCart } from '../utils'
 import { CartDrawerLine } from './CartDrawerLine'
 import { CartTotals } from './CartTotals'
+import { FreeShippingProgress } from './FreeShippingProgress'
 import { LoadError } from './LoadError'
 
 interface CartDrawerContentsProps {
@@ -64,6 +65,8 @@ export function CartDrawerContents({ cart, onRemoved, onNavigate }: CartDrawerCo
   const isUpdating = hasUnreadLines(cart, state)
   // Lines whose product left the catalogue are shown, and count 0 here (the /cos page removes them).
   const subtotal = cartSubtotal(cart, (productId) => bySlug.get(productId)?.priceBani ?? 0)
+  // Never promise free delivery for more than the stock: /cos corrects the cart, this list doesn't.
+  const isPayable = reconcileCart(cart, state.data).changes.length === 0
 
   return (
     <div className="mt-6 flex flex-1 flex-col">
@@ -95,7 +98,10 @@ export function CartDrawerContents({ cart, onRemoved, onNavigate }: CartDrawerCo
           {CART_TEXT.updatingTotals}
         </output>
       ) : (
-        <CartTotals subtotal={subtotal} className="border-in-100 mt-6 border-t pt-4" />
+        <>
+          {isPayable && <FreeShippingProgress subtotal={subtotal} className="mt-6" />}
+          <CartTotals subtotal={subtotal} className="border-in-100 mt-6 border-t pt-4" />
+        </>
       )}
       <Link
         to="/cos"
