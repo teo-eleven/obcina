@@ -9,8 +9,8 @@ Stare: ✅ gata · 🟡 parțial sau nedovedit pe link-ul live · ❌ lipsește.
 | --------------------------------------------------------- | ------ | ----- | ---------------------------------------------------------------------------------------------------------------------- | ------ |
 | 1. Ideea de business                                      | 0,25   | ✅    | PRD, BRAND                                                                                                             | P6     |
 | 1. Public țintă                                           | 0,25   | ✅    | trei segmente în PRD                                                                                                   | P6     |
-| 1. Minimum doi competitori                                | 0,25   | ❌    | nicio analiză                                                                                                          | P6     |
-| 1. Avantaj competitiv                                     | 0,25   | ❌    | nu e formulat nicăieri                                                                                                 | P6     |
+| 1. Minimum doi competitori                                | 0,25   | ✅    | trei magazine reale, comparate, cu surse: `docs/prezentare/business.md`                                                | P6     |
+| 1. Avantaj competitiv                                     | 0,25   | ✅    | raft mic, ușor de parcurs, livrare gratuită de la un prag mai mic; în același document                                 | P6     |
 | 2. Nume, logo, identitate                                 | 0,25   | ✅    | BRAND                                                                                                                  | –      |
 | 2. Paletă și fonturi coerente                             | 0,25   | ✅    | tokenuri de brand, Fraunces + Inter                                                                                    | –      |
 | 2. Design atractiv, personalizat                          | 0,25   | ✅    | „etichetă de borcan”, fără șablon                                                                                      | –      |
@@ -34,12 +34,12 @@ Stare: ✅ gata · 🟡 parțial sau nedovedit pe link-ul live · ❌ lipsește.
 | 6. Cuvinte-cheie și heading-uri                           | 0,25   | 🟡    | heading-uri corecte; nicio cercetare de cuvinte-cheie                                                                  | P3, P7 |
 | 6. URL-uri și texte alternative                           | 0,25   | ✅    | `/produs/dulceata-de-afine`, `alt` descriptiv la fiecare produs                                                        | –      |
 | 6. Audit Lighthouse interpretat                           | 0,25   | 🟡    | măsurat (mai jos), neinterpretat                                                                                       | P7     |
-| 7. Strategie de promovare și canale                       | 0,25   | ❌    |                                                                                                                        | P6     |
+| 7. Strategie de promovare și canale                       | 0,25   | ✅    | cinci canale, pentru cine și cum măsurăm; în același document                                                          | P6     |
 | 7. Campanie promoțională în magazin                       | 0,25   | ✅    | transport gratuit de la 200 lei: banner pe pagina de start, iar coșul spune cât mai lipsește                           | P4     |
 | 8. Prezentare, demonstrație, justificare, întrebări       | 1      | ❌    | deciziile sunt în `docs/adr/`; lipsesc scenariul de 5–7 minute și întrebările pregătite                                | P8     |
 | 9. Din oficiu                                             | 1      | ✅    |                                                                                                                        | –      |
 
-**Estimarea noastră, nu nota profesorului:** ✅ înseamnă 6,5 puncte, 🟡 1,25 puncte, ❌ 2,25 puncte.
+**Estimarea noastră, nu nota profesorului:** ✅ înseamnă 7,25 puncte, 🟡 1,25 puncte, ❌ 1,5 puncte.
 
 ## Ce mai cer fișele de laborator
 
@@ -68,3 +68,5 @@ Pagina: <https://obcina.vercel.app/produs/dulceata-de-afine>. Capturi: [desktop]
 Lighthouse pe mobil, trei rulări: Performance 69, 84, 86 (LCP 4,1–4,6 s; într-o rulare pagina a sărit, CLS 0,258);
 Accessibility 100, Best Practices 100, SEO 100 în toate. SEO 100 nu înseamnă că descrierea e bună: Lighthouse
 verifică doar că există.
+
+**După pasul P3**, pe site, 27 decembrie 2026, două rulări: Performance 94 și 95 (LCP 2,9–3,0 s, CLS 0), SEO 100.

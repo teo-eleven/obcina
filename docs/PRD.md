@@ -12,8 +12,9 @@ Când o decizie de aici se schimbă, se schimbă întâi în acest fișier.
 Proiectul final la Comerț electronic cere un magazin online funcțional, demonstrat live în 5–7 minute. Baremul de 10 puncte
 și starea fiecărei cerințe: [CERINTE.md](CERINTE.md).
 
-Ca produs: gusturile de munte din Bucovina (dulcețuri, miere, zacuscă, brânzeturi, ceaiuri) se
-găsesc greu în afara zonei, iar cine le-a gustat o dată în vacanță nu are de unde să le comande.
+Ca produs: gusturile de munte din Bucovina (dulcețuri, miere, zacuscă, brânzeturi, ceaiuri) se vând deja online, dar în
+magazine cu multe produse și praguri mari de livrare. Obcina propune un raft mic, ales, ușor de parcurs de pe telefon.
+Competitorii și avantajul: [prezentare/business.md](prezentare/business.md).
 
 ## Public țintă
 
