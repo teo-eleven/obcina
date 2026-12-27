@@ -5,6 +5,7 @@ import { countAttempt } from './order/countAttempt'
 import { handleCheckout } from './order/handleCheckout'
 import { openPaymentPage } from './order/paymentPage'
 import { placeOrder } from './order/placeOrder'
+import { markOrderExpired } from './payment/markOrderExpired'
 import { stripeClient } from './stripe'
 
 export function POST(request: Request): Promise<Response> {
@@ -19,5 +20,6 @@ export function POST(request: Request): Promise<Response> {
       return placeOrder(db, buyer, order, now)
     },
     paymentUrl: (order) => openPaymentPage(stripeClient(), order),
+    close: (orderId) => markOrderExpired(getFirestore(adminApp()), orderId, new Date()),
   })
 }

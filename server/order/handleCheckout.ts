@@ -18,6 +18,8 @@ export interface CheckoutDeps {
   readonly verifyToken: (token: string) => Promise<Account>
   readonly place: (buyer: Buyer, request: OrderRequest) => Promise<PlacedOrder>
   readonly paymentUrl: (order: PlacedOrder) => Promise<string>
+  /** Closes an order whose payment page couldn't be opened. */
+  readonly close: (orderId: string) => Promise<void>
 }
 
 async function accountOf(request: Request, verify: CheckoutDeps['verifyToken']): Promise<Account> {
@@ -32,6 +34,20 @@ async function accountOf(request: Request, verify: CheckoutDeps['verifyToken']):
   }
 }
 
+/**
+ * The order's Stripe page. Without one nobody can pay the order and Stripe will never report it
+ * expired, so it is closed here. If Stripe did open the page and only its answer was lost, a payment
+ * still counts: markOrderPaid takes closed orders too.
+ */
+async function openOrClose(order: PlacedOrder, deps: CheckoutDeps): Promise<string> {
+  try {
+    return await deps.paymentUrl(order)
+  } catch (error) {
+    await deps.close(order.id).catch((failure: unknown) => logFailure('Closing an order', failure))
+    throw error
+  }
+}
+
 /** `POST /api/checkout`: saves the signed-in buyer's order and answers with its Stripe page. */
 export async function handleCheckout(request: Request, deps: CheckoutDeps): Promise<Response> {
   try {
@@ -39,7 +55,7 @@ export async function handleCheckout(request: Request, deps: CheckoutDeps): Prom
     const { uid, email } = await accountOf(request, deps.verifyToken)
     const buyer = { uid, email: email ?? null, origin }
     const order = await deps.place(buyer, await readOrderRequest(request))
-    return answer({ url: await deps.paymentUrl(order) }, 200)
+    return answer({ url: await openOrClose(order, deps) }, 200)
   } catch (error) {
     if (error instanceof OrderError) {
       return answer({ error: error.code, productIds: error.productIds }, error.status)

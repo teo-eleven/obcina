@@ -23,6 +23,7 @@ const deps = (over: Partial<CheckoutDeps> = {}): CheckoutDeps => ({
   verifyToken: vi.fn(async () => ({ uid: 'ana', email: 'ana@example.com' })),
   place: vi.fn(async () => order),
   paymentUrl: vi.fn(async () => 'https://checkout.stripe.com/c/pay/x'),
+  close: vi.fn(async () => undefined),
   ...over,
 })
 
@@ -38,6 +39,20 @@ describe('handleCheckout', () => {
     expect(d.verifyToken).toHaveBeenCalledWith('token-secret')
     expect(d.place).toHaveBeenCalledWith(buyer, body)
     expect(d.paymentUrl).toHaveBeenCalledWith(order)
+    expect(d.close).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['closes', () => Promise.resolve()],
+    ['answers the same when it fails to close', () => Promise.reject(new Error('offline'))],
+  ])('%s an order whose payment page did not open', async (_label, closing) => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const close = vi.fn(closing)
+    const paymentUrl = () => Promise.reject(new Error('Stripe is down'))
+    const response = await handleCheckout(request(), deps({ paymentUrl, close }))
+
+    expect(response.status).toBe(500)
+    expect(close).toHaveBeenCalledExactlyOnceWith('o1')
   })
 
   it('refuses another site before doing anything', async () => {
