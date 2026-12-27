@@ -25,6 +25,8 @@ test.describe('home page', () => {
   }) => {
     await page.goto('/')
     const skipLink = page.getByRole('link', { name: 'Sari la conținut' })
+    // Tab pressed before the page is drawn would focus nothing.
+    await expect(skipLink).toBeAttached()
 
     await page.keyboard.press(tabKey(browserName))
 
@@ -102,6 +104,8 @@ test.describe('keyboard focus', () => {
   // afina-500, the brand focus colour (src/styles/index.css). A transition on the control must not
   // fade the ring in from the text colour: the ring has to be there the moment focus lands.
   const FOCUS_RING = 'rgb(138, 63, 110)'
+  // crema-50: on the dark footer afina-500 has too little contrast to be seen.
+  const FOOTER_FOCUS_RING = 'rgb(250, 246, 238)'
 
   // Pages with Firestore data wait for it, so their links (product cards, basket contents) count.
   const pages: readonly (readonly [string, string | null])[] = [
@@ -130,10 +134,13 @@ test.describe('keyboard focus', () => {
             label: element.textContent?.trim(),
             style: style.outlineStyle,
             color: style.outlineColor,
+            isInFooter: element.closest('footer') !== null,
           }
         })
         expect(ring.style, `${ring.label} outline style`).not.toBe('none')
-        expect(ring.color, `${ring.label} outline colour at the moment of focus`).toBe(FOCUS_RING)
+        expect(ring.color, `${ring.label} outline colour at the moment of focus`).toBe(
+          ring.isInFooter ? FOOTER_FOCUS_RING : FOCUS_RING,
+        )
       }
     })
   }
