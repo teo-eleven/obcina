@@ -2,7 +2,7 @@ import { useSearchParams } from 'react-router'
 import { PlacedOrder } from './PlacedOrder'
 
 /**
- * `/comanda/succes?comanda=<id>`, where Stripe sends the buyer after paying. Anyone can open this
+ * `/comanda/succes?comanda=<id>`, where the buyer lands after paying or placing a cash order. Anyone can open this
  * address, so it proves nothing: the page shows what the order itself says, and changes nothing in
  * it. Only the Stripe webhook marks an order paid.
  */

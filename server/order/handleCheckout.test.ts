@@ -8,6 +8,7 @@ const ORIGIN = 'http://localhost:5180'
 const body = {
   requestId: '3f0c1f5e-6a53-4c0e-9d5b-0a1c2d3e4f50',
   addressId: '1',
+  payment: 'card',
   lines: [{ productId: 'miere', quantity: 1 }],
 }
 const request = (headers: Record<string, string> = {}, content: unknown = body) =>
@@ -39,6 +40,15 @@ describe('handleCheckout', () => {
     expect(d.verifyToken).toHaveBeenCalledWith('token-secret')
     expect(d.place).toHaveBeenCalledWith(buyer, body)
     expect(d.paymentUrl).toHaveBeenCalledWith(order)
+    expect(d.close).not.toHaveBeenCalled()
+  })
+
+  it('answers a cash order with its id, without Stripe', async () => {
+    const d = deps()
+    const response = await handleCheckout(request({}, { ...body, payment: 'cash' }), d)
+
+    await expect(response.json()).resolves.toEqual({ orderId: 'o1' })
+    expect(d.paymentUrl).not.toHaveBeenCalled()
     expect(d.close).not.toHaveBeenCalled()
   })
 

@@ -25,11 +25,11 @@ async function emptyCart(order: OrderDetails): Promise<void> {
   await cartSync.flush()
 }
 
-/** Empties the cart once its order is paid, one time, and only if nothing new is in it. */
+/** Empties the cart once its order is paid (or placed, in cash), one time, and only if nothing new is in it. */
 export function useEmptyPaidCart(order: OrderDetails | null): void {
-  const paid = order?.status === 'paid' ? order : null
+  const bought = order?.status === 'paid' || order?.status === 'placed' ? order : null
   useEffect(() => {
-    if (!paid || Date.now() - Date.parse(paid.createdAt) > EMPTY_CART_WITHIN_MS) return
-    void emptyCart(paid)
-  }, [paid])
+    if (!bought || Date.now() - Date.parse(bought.createdAt) > EMPTY_CART_WITHIN_MS) return
+    void emptyCart(bought)
+  }, [bought])
 }

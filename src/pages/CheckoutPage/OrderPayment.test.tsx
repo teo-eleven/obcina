@@ -1,11 +1,18 @@
-import { act, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { ADDRESS_TEXT, CHECKOUT_ERROR_TEXT, CHECKOUT_TEXT } from '../../constants'
+import {
+  ADDRESS_TEXT,
+  CASH_UNSURE_TEXT,
+  CHECKOUT_ERROR_TEXT,
+  CHECKOUT_TEXT,
+  PAYMENT_METHOD_TEXT,
+} from '../../constants'
 import { cartStore } from '../../stores'
 import { renderWithRouter } from '../../test/renderWithRouter'
 import type { CheckoutErrorCode, SavedAddress, SingleProduct } from '../../types'
 import { CheckoutError } from '../../utils'
+import { forgetCashAttempt } from './cashAttempt'
 import { CheckoutPage } from './CheckoutPage'
 
 vi.mock('../../services', () => ({
@@ -15,6 +22,7 @@ vi.mock('../../services', () => ({
   deleteAddress: vi.fn(async () => undefined),
   fetchProductsBySlugs: vi.fn(),
   startCheckout: vi.fn(),
+  placeCashOrder: vi.fn(),
   goToPayment: vi.fn(),
 }))
 const services = await import('../../services')
@@ -54,6 +62,7 @@ async function renderPage(saved: readonly SavedAddress[] = [ana, ion]) {
     [
       { path: '/comanda', element: <CheckoutPage /> },
       { path: '/cos', element: <p>pagina de coș</p> },
+      { path: '/comanda/succes', element: <p>comanda primită</p> },
     ],
     '/comanda',
   )
@@ -65,6 +74,7 @@ async function renderPage(saved: readonly SavedAddress[] = [ana, ion]) {
 describe('CheckoutPage payment', () => {
   beforeEach(() => {
     vi.resetAllMocks()
+    forgetCashAttempt()
     vi.mocked(services.fetchProductsBySlugs).mockResolvedValue([honey])
     vi.mocked(services.startCheckout).mockResolvedValue(STRIPE)
     cartStore.clear()
@@ -88,6 +98,7 @@ describe('CheckoutPage payment', () => {
       {
         requestId: expect.stringMatching(/^[0-9a-f-]{36}$/) as string,
         addressId: '1',
+        payment: 'card',
         lines: [{ productId: 'miere-de-tei', quantity: 2 }],
       },
     ])
@@ -123,6 +134,88 @@ describe('CheckoutPage payment', () => {
     })
 
     expect(pay).not.toHaveAttribute('aria-disabled', 'true')
+  })
+
+  describe('in cash', () => {
+    const cashSent = () =>
+      vi.mocked(services.placeCashOrder).mock.calls.map(([sentOrder]) => sentOrder)
+    const orderButton = () => screen.getByRole('button', { name: /la livrare$/ })
+    async function chooseCash() {
+      const page = await renderPage()
+      await page.user.click(screen.getByRole('radio', { name: PAYMENT_METHOD_TEXT.cash }))
+      return page
+    }
+
+    it('places the order without Stripe and shows it', async () => {
+      vi.mocked(services.placeCashOrder).mockResolvedValue('a'.repeat(40))
+      const { user } = await chooseCash()
+      expect(orderButton()).toHaveTextContent(/103,99/)
+      expect(screen.getByText(CHECKOUT_TEXT.testModeCash)).toBeInTheDocument()
+      await user.click(orderButton())
+
+      expect(await screen.findByText('comanda primită')).toBeInTheDocument()
+      expect(cashSent()).toMatchObject([{ addressId: '1', payment: 'cash' }])
+      expect(services.startCheckout).not.toHaveBeenCalled()
+    })
+
+    it('sends no second order when the page changes while the first is on its way', async () => {
+      let answer: (id: string) => void = () => undefined
+      vi.mocked(services.placeCashOrder).mockReturnValue(
+        new Promise((resolve) => {
+          answer = resolve
+        }),
+      )
+      const { user } = await chooseCash()
+      const button = orderButton()
+      await user.click(button)
+      expect(screen.getByRole('radio', { name: PAYMENT_METHOD_TEXT.card })).toBeDisabled()
+      await user.click(screen.getByRole('radio', { name: /Ion Rusu/ }))
+      await user.click(button)
+      expect(cashSent()).toHaveLength(1)
+
+      await act(async () => answer('a'.repeat(40)))
+      expect(await screen.findByText('comanda primită')).toBeInTheDocument()
+    })
+
+    it.each(['server-error', 'network'] as const)(
+      'retries with the same id after %s, even for another address',
+      async (code) => {
+        vi.mocked(services.placeCashOrder).mockRejectedValue(refusal(code))
+        const { user } = await chooseCash()
+        await user.click(orderButton())
+        expect(await screen.findByText(CASH_UNSURE_TEXT)).toBeInTheDocument()
+        await user.click(screen.getByRole('radio', { name: /Ion Rusu/ }))
+        await user.click(orderButton())
+
+        await waitFor(() => expect(cashSent()).toHaveLength(2))
+        expect(cashSent()[1]?.requestId).toBe(cashSent()[0]?.requestId)
+      },
+    )
+
+    it('uses the same id when the buyer leaves before the answer and orders again', async () => {
+      vi.mocked(services.placeCashOrder).mockReturnValueOnce(new Promise(() => undefined))
+      const { user } = await chooseCash()
+      await user.click(orderButton())
+      await user.click(screen.getByRole('link', { name: CHECKOUT_TEXT.backToCart }))
+      cleanup()
+
+      vi.mocked(services.placeCashOrder).mockResolvedValue('a'.repeat(40))
+      const again = await chooseCash()
+      await again.user.click(orderButton())
+      await screen.findByText('comanda primită')
+      expect(cashSent()[1]?.requestId).toBe(cashSent()[0]?.requestId)
+    })
+
+    it('uses a new id for the next order, once this one was shown', async () => {
+      vi.mocked(services.placeCashOrder).mockResolvedValue('a'.repeat(40))
+      for (let i = 0; i < 2; i += 1) {
+        const { user } = await chooseCash()
+        await user.click(orderButton())
+        await screen.findByText('comanda primită')
+        cleanup()
+      }
+      expect(cashSent()[1]?.requestId).not.toBe(cashSent()[0]?.requestId)
+    })
   })
 
   describe('while the server is still answering', () => {

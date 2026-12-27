@@ -5,7 +5,7 @@ import { MAX_ORDER_BODY_BYTES, readOrderRequest } from './readOrderRequest'
 
 const post = (body: BodyInit) => new Request('https://obcina.test/api/x', { method: 'POST', body })
 const REQUEST_ID = '3f0c1f5e-6a53-4c0e-9d5b-0a1c2d3e4f50'
-const ids = { requestId: REQUEST_ID, addressId: '1' }
+const ids = { requestId: REQUEST_ID, addressId: '1', payment: 'card' }
 const send = (body: unknown) => readOrderRequest(post(JSON.stringify(body)))
 const line = (productId = 'miere-de-tei', quantity: unknown = 1) => ({ productId, quantity })
 
@@ -54,6 +54,8 @@ describe('readOrderRequest', () => {
     ['an empty order', { ...ids, lines: [] }],
     ['no lines at all', ids],
     ['no address', { requestId: REQUEST_ID, lines: [line()] }],
+    ['an unknown way to pay', { ...ids, payment: 'free', lines: [line()] }],
+    ['no way to pay', { requestId: REQUEST_ID, addressId: '1', lines: [line()] }],
     ['an address id that is a path', { ...ids, addressId: '../x', lines: [line()] }],
     ['a request id that is not a UUID', { ...ids, requestId: 'abc', lines: [line()] }],
     ['a price sent by the client', { ...ids, lines: [{ ...line(), priceBani: 1 }] }],

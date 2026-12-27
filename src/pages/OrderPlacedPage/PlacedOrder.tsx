@@ -4,12 +4,12 @@ import { PlacedOrderDetails } from './PlacedOrderDetails'
 import { useEmptyPaidCart } from './useEmptyPaidCart'
 import { usePlacedOrder } from './usePlacedOrder'
 
-/** The whole page of one order: thanks only once it is paid. */
+/** The whole page of one order: thanks once it is paid, or placed to be paid in cash. */
 export function PlacedOrder({ id }: { readonly id: string }) {
   const placed = usePlacedOrder(id)
   useEmptyPaidCart(placed.order)
-  const isPaid = placed.order !== null && !['pending', 'expired'].includes(placed.order.status)
-  const title = isPaid ? ORDER_PLACED_TEXT.thanks : ORDER_PLACED_TEXT.title
+  const isConfirmed = placed.order !== null && !['pending', 'expired'].includes(placed.order.status)
+  const title = isConfirmed ? ORDER_PLACED_TEXT.thanks : ORDER_PLACED_TEXT.title
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-12">

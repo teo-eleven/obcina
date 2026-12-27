@@ -33,7 +33,8 @@ Diaspora nu e un segment țintă (fără livrare internațională).
 - **Livrare:** curier simulat, **19,99 lei** (`1999` bani); **gratuit pentru comenzi ≥ 200 lei**
   (`20000` bani, calculat pe subtotalul produselor). Pragul și tariful sunt constante într-un
   singur loc și se calculează pe server.
-- **Plată:** Stripe Checkout în mod test ([ADR 0002](adr/0002-stripe-checkout-test-mode.md)).
+- **Plată:** la alegere, cu cardul prin Stripe Checkout în mod test ([ADR 0002](adr/0002-stripe-checkout-test-mode.md))
+  sau ramburs, la livrare ([ADR 0012](adr/0012-cash-on-delivery.md)).
 - **Monedă:** RON; toate sumele în bani, numere întregi.
 - **Catalog:** 15–20 produse fictive în 6 categorii (vezi `src/constants/categories.ts`), plus 3–4 coșuri cadou.
 

@@ -13,7 +13,8 @@ export function POST(request: Request): Promise<Response> {
     env: process.env,
     verifyToken: async (token) => getAuth(adminApp()).verifyIdToken(token),
     place: async (buyer, order) => {
-      stripeClient() // Without a usable key, fail before an order is saved.
+      // Without a usable key, fail before an order is saved. Cash orders don't need Stripe.
+      if (order.payment === 'card') stripeClient()
       const db = getFirestore(adminApp())
       const now = new Date()
       await countAttempt(db, buyer.uid, now)

@@ -3,6 +3,8 @@ import { getFirestore, type Firestore } from 'firebase-admin/firestore'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { countAttempt, MAX_ATTEMPTS_PER_WINDOW } from '../server/order/countAttempt'
 import { placeOrder } from '../server/order/placeOrder'
+import { markOrderExpired } from '../server/payment/markOrderExpired'
+import { markOrderPaid } from '../server/payment/markOrderPaid'
 import type { OrderRequest } from '../src/types/checkout'
 import {
   EMULATOR_HOST,
@@ -32,6 +34,7 @@ const address = {
 const request = (over: Partial<OrderRequest> = {}): OrderRequest => ({
   requestId: '3f0c1f5e-6a53-4c0e-9d5b-0a1c2d3e4f50',
   addressId: '1',
+  payment: 'card',
   lines: [{ productId: 'miere-de-tei', quantity: 1 }],
   ...over,
 })
@@ -132,6 +135,91 @@ describe('placeOrder', () => {
     expect(again).toEqual(first)
     const [saved] = await orders()
     expect(saved?.get('address')).toEqual({ ...address, street: 'Strada Noua 2' })
+  })
+})
+
+describe('placeOrder, in cash', () => {
+  const cash = (over: Partial<OrderRequest> = {}) => request({ payment: 'cash', ...over })
+  const stockOf = async (slug: string) => (await db.doc(`products/${slug}`).get()).get('stock')
+  const setStock = (slug: string, stock: number) => db.doc(`products/${slug}`).update({ stock })
+  const HONEY = 'miere-de-tei'
+  beforeEach(() => setStock(HONEY, 10))
+  afterAll(async () => {
+    const seeded = SEED_PRODUCTS.find(({ slug }) => slug === HONEY)
+    if (seeded) await db.doc(`products/${HONEY}`).set(seeded)
+  })
+
+  it('places the order, not paid, and takes its stock', async () => {
+    const { id } = await placeOrder(db, buyer(), cash(), NOW)
+    const [saved] = await orders()
+
+    expect(saved?.id).toBe(id)
+    expect(saved?.data()).toMatchObject({ status: 'placed', payment: 'cash', totalBani: 6199 })
+    expect(await stockOf(HONEY)).toBe(9)
+  })
+
+  it('takes the stock once, however many times it is asked', async () => {
+    const [first, second] = await Promise.all([
+      placeOrder(db, buyer(), cash(), NOW),
+      placeOrder(db, buyer(), cash(), NOW),
+    ])
+    const third = await placeOrder(db, buyer(), cash(), later(90))
+
+    expect([second, third]).toEqual([first, first])
+    expect(await orders()).toHaveLength(1)
+    expect(await stockOf(HONEY)).toBe(9)
+  })
+
+  it('finds the placed order when the cart changed before the retry', async () => {
+    const first = await placeOrder(db, buyer(), cash(), NOW)
+    const lines = [{ productId: HONEY, quantity: 3 }]
+
+    expect(await placeOrder(db, buyer(), cash({ lines }), later(1))).toEqual(first)
+    expect(await orders()).toHaveLength(1)
+    expect(await stockOf(HONEY)).toBe(9)
+  })
+
+  it('sells the last jar to one of two buyers', async () => {
+    await setStock(HONEY, 1)
+    const other = { ...buyer(), uid: `${uid}-b` }
+    await db.doc(`users/${other.uid}/addresses/1`).set({ ...address, createdAt: NOW })
+    const results = await Promise.allSettled([
+      placeOrder(db, buyer(), cash(), NOW),
+      placeOrder(db, other, cash(), NOW),
+    ])
+
+    expect(results.map(({ status }) => status).toSorted()).toEqual(['fulfilled', 'rejected'])
+    expect(results.find((r) => r.status === 'rejected')?.reason).toMatchObject({
+      code: 'insufficient-stock',
+    })
+    expect(await stockOf(HONEY)).toBe(0)
+  })
+
+  it('takes the jars inside a gift basket', async () => {
+    const basket = SEED_PRODUCTS.find((p) => p.kind === 'gift-basket')
+    if (basket?.kind !== 'gift-basket') throw new Error('The seed has no gift basket')
+    const jars = basket.components
+    const before = await Promise.all(jars.map(({ slug }) => stockOf(slug)))
+    await placeOrder(db, buyer(), cash({ lines: [{ productId: basket.slug, quantity: 1 }] }), NOW)
+    const after = await Promise.all(jars.map(({ slug }) => stockOf(slug)))
+    await Promise.all(jars.map(({ slug }, i) => setStock(slug, before[i] as number)))
+
+    expect(after).toEqual(jars.map(({ quantity }, i) => (before[i] as number) - quantity))
+  })
+
+  it('is another order than the card one of the same checkout', async () => {
+    const card = await placeOrder(db, buyer(), request(), NOW)
+    expect((await placeOrder(db, buyer(), cash(), NOW)).id).not.toBe(card.id)
+  })
+
+  it('is never paid or closed by Stripe', async () => {
+    const { id, totalBani } = await placeOrder(db, buyer(), cash(), NOW)
+    const payment = { orderId: id, paymentId: 'pi_1', amountBani: totalBani, currency: 'ron' }
+
+    await expect(markOrderPaid(db, payment, NOW)).resolves.toBe('already-paid')
+    await markOrderExpired(db, id, NOW)
+    expect((await orders())[0]?.get('status')).toBe('placed')
+    expect(await stockOf(HONEY)).toBe(9)
   })
 })
 

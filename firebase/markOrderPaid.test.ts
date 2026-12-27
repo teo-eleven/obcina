@@ -141,6 +141,7 @@ describe('markOrderPaid', () => {
       {
         requestId: '3f0c1f5e-6a53-4c0e-9d5b-0a1c2d3e4f50',
         addressId: '1',
+        payment: 'card',
         lines: [{ productId: basket.slug, quantity: 1 }],
       },
       NOW,

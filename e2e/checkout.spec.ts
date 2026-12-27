@@ -62,6 +62,7 @@ test('pays for the cart at the chosen address, and can pay again after coming ba
     {
       requestId: expect.any(String) as unknown,
       addressId: '1',
+      payment: 'card',
       lines: [{ productId: 'miere-de-tei', quantity: 1 }],
     },
   ])
@@ -76,7 +77,7 @@ test('pays for the cart at the chosen address, and can pay again after coming ba
 })
 
 /** Writes the order as our server would, past the rules ("owner" is the emulator's admin). */
-async function writeOrder(id: string, uid: string, status: string) {
+async function writeOrder(id: string, uid: string, status: string, payment = 'card') {
   const text = (stringValue: string) => ({ stringValue })
   const number = (integerValue: number) => ({ integerValue })
   const line = {
@@ -94,6 +95,7 @@ async function writeOrder(id: string, uid: string, status: string) {
         fields: {
           uid: text(uid),
           status: text(status),
+          payment: text(payment),
           createdAt: text(new Date().toISOString()),
           totalBani: number(6199),
           shippingBani: number(1999),
@@ -178,6 +180,38 @@ test('back from paying: waits for the confirmation, then thanks and empties the 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
     viewportWidth(page),
   )
+})
+
+test('orders with cash on delivery, without Stripe, and finds the order in the account', async ({
+  page,
+}) => {
+  const id = randomBytes(20).toString('hex')
+  await page.route('**/api/checkout', async (route) => {
+    const [, payload = ''] = (route.request().headers().authorization ?? '').split('.')
+    const { sub } = JSON.parse(Buffer.from(payload, 'base64url').toString()) as { sub: string }
+    expect(route.request().postDataJSON()).toMatchObject({ payment: 'cash' })
+    await writeOrder(id, sub, 'placed', 'cash')
+    await route.fulfill({ json: { orderId: id } })
+  })
+
+  await page.goto('/produs/miere-de-tei')
+  await page.getByRole('button', { name: 'Adaugă în coș' }).click()
+  await page.goto('/comanda')
+  await signUp(page, 'Ana Pop')
+  await addAddress(page)
+  await page.getByRole('radio', { name: 'Ramburs, la livrare' }).check()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    viewportWidth(page),
+  )
+  await page.getByRole('button', { name: /^Trimite comanda: 61,99/ }).click()
+
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mulțumim pentru comandă!')
+  await expect(page.getByText('Plătești curierului, la livrare.')).toBeVisible()
+  await expect.poll(() => deviceCart(page)).toEqual([])
+  await page.getByRole('link', { name: 'Comenzile mele' }).click()
+  await page.getByRole('link', { name: /^Vezi comanda din / }).click()
+  await expect(page.getByText('Înregistrată')).toBeVisible()
+  await expect(page.getByText('Ramburs, la livrare')).toBeVisible()
 })
 
 test('a cancelled payment says nothing was charged and leads back to paying', async ({ page }) => {

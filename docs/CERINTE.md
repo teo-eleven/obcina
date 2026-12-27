@@ -27,7 +27,7 @@ Stare: ✅ gata · 🟡 parțial sau nedovedit pe link-ul live · ❌ lipsește.
 | 5. Căutare sau filtrare                                   | 0,25   | ✅    | amândouă                                                                                | –      |
 | 5. Coș: adăugare, modificare, eliminare                   | 0,5    | ✅    |                                                                                         | –      |
 | 5. Metodă de livrare                                      | 0,25   | ✅    | curier 19,99 lei, gratuit de la 200 lei                                                 | –      |
-| 5. Metodă de plată                                        | 0,25   | 🟡    | Stripe e programat, dar neprobat cu o cheie reală de test                               | P1, P5 |
+| 5. Metodă de plată                                        | 0,25   | 🟡    | ramburs și Stripe programate; niciuna probată încă pe link-ul live                      | P1, P5 |
 | 5. Proces de checkout                                     | 0,25   | 🟡    | programat și testat local; pe live lipsesc cheile de server                             | P1, P5 |
 | 5. Comandă completă, demonstrată                          | 0,5    | ❌    | nicio comandă nu poate fi dusă până la capăt pe link-ul live                            | P1, P5 |
 | 6. Meta title și meta description                         | 0,25   | 🟡    | titlu propriu pe fiecare pagină; aceeași descriere peste tot, cu „proiect universitar”  | P3     |

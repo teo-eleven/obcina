@@ -1,5 +1,10 @@
 import { z } from 'zod/mini'
-import { ADDRESS_SLOTS, MAX_CART_LINES, MAX_LINE_QUANTITY } from '../../src/constants'
+import {
+  ADDRESS_SLOTS,
+  MAX_CART_LINES,
+  MAX_LINE_QUANTITY,
+  PAYMENT_METHODS,
+} from '../../src/constants'
 import { slugSchema } from '../../src/schemas'
 import type { OrderRequest } from '../../src/types'
 import { readLimited } from '../http/readLimited'
@@ -13,6 +18,7 @@ export const MAX_ORDER_BODY_BYTES = 8192
 const orderRequestSchema = z.strictObject({
   requestId: z.uuid(),
   addressId: z.enum(ADDRESS_SLOTS),
+  payment: z.enum(PAYMENT_METHODS),
   lines: z
     .array(
       z.strictObject({

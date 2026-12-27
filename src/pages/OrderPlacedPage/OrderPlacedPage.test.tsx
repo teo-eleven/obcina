@@ -168,6 +168,18 @@ describe('OrderPlacedPage', () => {
     expect(screen.queryByText(ORDER_PLACED_TEXT.paid)).not.toBeInTheDocument()
   })
 
+  it('thanks for a cash order at once, says when it is paid, and empties the cart', async () => {
+    answers(order({ status: 'placed', payment: 'cash' }))
+    await open()
+    await wait(PAYMENT_CHECK_DELAY_MS * 3)
+
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(ORDER_PLACED_TEXT.thanks)
+    expect(screen.getByText(ORDER_PLACED_TEXT.placed)).toBeInTheDocument()
+    expect(screen.queryByText(ORDER_PLACED_TEXT.paid)).not.toBeInTheDocument()
+    expect(fetchMyOrder).toHaveBeenCalledOnce()
+    expect(cartStore.getSnapshot()).toEqual([])
+  })
+
   it('says an expired order took no money, and keeps the cart to try again', async () => {
     answers(order({ status: 'expired' }))
     await open()
