@@ -239,6 +239,11 @@ describe('lazy pages and guards', () => {
   it('keeps the shopper’s own pages behind RequireAccount, and only those', () => {
     const guarded = allRoutes.filter(({ guards }) => isGuarded(guards)).map(({ path }) => path)
 
-    expect(guarded.toSorted()).toEqual(['/comanda', '/comanda/succes', '/cont/comenzi'])
+    expect(guarded.toSorted()).toEqual([
+      '/comanda',
+      '/comanda/succes',
+      '/cont/comenzi',
+      '/cont/comenzi/:orderId',
+    ])
   })
 })

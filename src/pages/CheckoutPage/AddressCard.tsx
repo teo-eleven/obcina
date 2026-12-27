@@ -1,3 +1,4 @@
+import { AddressText } from '../../components'
 import { ADDRESS_TEXT, CHECKOUT_TEXT, SECONDARY_BUTTON } from '../../constants'
 import type { SavedAddress } from '../../types'
 
@@ -23,12 +24,7 @@ export function AddressCard({
 }: AddressCardProps) {
   return (
     <div className="border-in-100 flex flex-col gap-3 rounded-md border p-4 [overflow-wrap:anywhere]">
-      <div>
-        <p className="font-semibold">{address.name}</p>
-        <p>{address.street}</p>
-        <p>{`${address.city}, ${address.county}, ${address.postalCode}`}</p>
-        <p>{ADDRESS_TEXT.phoneLine(address.phone)}</p>
-      </div>
+      <AddressText address={address} />
       <label className="flex min-h-11 cursor-pointer items-center gap-3">
         <input
           type="radio"

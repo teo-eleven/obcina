@@ -46,6 +46,10 @@ export const routes: RouteObject[] = [
             path: 'cont/comenzi',
             lazy: async () => ({ Component: (await import('./pages/OrdersPage')).OrdersPage }),
           },
+          {
+            path: 'cont/comenzi/:orderId',
+            lazy: async () => ({ Component: (await import('./pages/OrderPage')).OrderPage }),
+          },
         ],
       },
       {
